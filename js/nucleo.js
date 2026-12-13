@@ -1,0 +1,160 @@
+/* Registro das versões bíblicas e dos dicionários carregados.
+   Os arquivos data/*.js chamam Biblia.registrarVersao(...), Biblia.registrarCatalogo(...),
+   Biblia.registrarLexico(...), Biblia.registrarReferencias(...) (referências cruzadas, um arquivo por livro)
+   e Biblia.registrarComentario(...) (comentários, um ou mais arquivos por livro). Eles são carregados por <script>, o que permite abrir o
+   app com dois cliques no index.html (sem servidor) e também como site/app instalado. */
+(function (raiz) {
+  "use strict";
+
+  var versoes = {};
+  var lexicos = {};
+  var catalogo = [];
+  var dicionarios = [];   // fichas dos dicionários de Strong (vêm do data/catalogo.js)
+  var referencias = {};   // referências cruzadas já carregadas: {"JHN": {"3.16": "ROM.5.8|..."}}
+  var fichaReferencias = null;   // licença, crédito e arquivos das referências (vem do data/catalogo.js)
+  var obras = [];         // fichas das obras de estudo (confissões, catecismos...), do data/catalogo.js
+  var obrasCarregadas = {};
+  var comentarios = [];   // fichas dos comentários bíblicos (Calvino), do data/catalogo.js
+  var comentariosCarregados = {};   // "calvino|JHN|1" -> [[início "c.v", fim "c.v", html], ...]
+  var esperando = {};
+
+  function avisarEspera(chave, dados) {
+    (esperando[chave] || []).forEach(function (fn) { fn.ok(dados); });
+    delete esperando[chave];
+  }
+
+  /** Carrega um arquivo de dados por <script> (uma vez só); a Promise espera o registro. */
+  function carregarArquivo(chave, arquivo, nome) {
+    return new Promise(function (ok, falha) {
+      var jaPedido = !!esperando[chave];
+      (esperando[chave] = esperando[chave] || []).push({ ok: ok, falha: falha });
+      if (jaPedido) return;
+      var s = document.createElement("script");
+      s.src = arquivo;
+      s.async = true;
+      s.onerror = function () {
+        (esperando[chave] || []).forEach(function (fn) { fn.falha(new Error("Não foi possível carregar " + nome)); });
+        delete esperando[chave];
+        s.remove();
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  var Biblia = {
+    versoes: versoes,
+    lexicos: lexicos,
+    catalogo: catalogo,
+    dicionarios: dicionarios,
+
+    registrarCatalogo: function (lista) {
+      catalogo.length = 0;
+      lista.forEach(function (v) { catalogo.push(v); });
+    },
+
+    registrarDicionarios: function (lista) {
+      dicionarios.length = 0;
+      lista.forEach(function (d) { dicionarios.push(d); });
+    },
+
+    registrarVersao: function (dados) {
+      versoes[dados.id] = dados;
+      avisarEspera(dados.id, dados);
+    },
+
+    registrarFichaReferencias: function (ficha) { fichaReferencias = ficha; },
+
+    obras: obras,
+
+    registrarObras: function (lista) {
+      obras.length = 0;
+      lista.forEach(function (o) { obras.push(o); });
+    },
+
+    registrarObra: function (dados) {
+      obrasCarregadas[dados.id] = dados;
+      avisarEspera("obra:" + dados.id, dados);
+    },
+
+    /** Carrega uma obra de estudo (uma vez só). Devolve uma Promise com {id, nome, partes: [{id, titulo, secoes}]}. */
+    carregarObra: function (id) {
+      if (obrasCarregadas[id]) return Promise.resolve(obrasCarregadas[id]);
+      var ficha = obras.filter(function (o) { return o.id === id; })[0];
+      if (!ficha) return Promise.reject(new Error("Obra não encontrada: " + id));
+      return carregarArquivo("obra:" + id, ficha.arquivo, ficha.nome);
+    },
+
+    comentarios: comentarios,
+
+    registrarComentarios: function (lista) {
+      comentarios.length = 0;
+      lista.forEach(function (c) { comentarios.push(c); });
+    },
+
+    /** Chamado por data/com-<id>-<LIVRO>[-n].js: uma parte (um ou mais capítulos) do comentário de um livro. */
+    registrarComentario: function (id, livro, de, faixas) {
+      var chave = id + "|" + livro + "|" + de;
+      comentariosCarregados[chave] = faixas;
+      avisarEspera("com:" + chave, faixas);
+    },
+
+    /** Partes (arquivos) do comentário de um livro: [{de, ate, arquivo}], ou [] se não houver comentário do livro. */
+    partesComentario: function (id, livro) {
+      var ficha = comentarios.filter(function (c) { return c.id === id; })[0];
+      return (ficha && ficha.livros && ficha.livros[livro]) || [];
+    },
+
+    /** Carrega a parte i do comentário de um livro. Devolve uma Promise com [[início, fim, html], ...]. */
+    carregarParteComentario: function (id, livro, i) {
+      var parte = Biblia.partesComentario(id, livro)[i];
+      if (!parte) return Promise.resolve([]);
+      var chave = id + "|" + livro + "|" + parte.de;
+      if (comentariosCarregados[chave]) return Promise.resolve(comentariosCarregados[chave]);
+      return carregarArquivo("com:" + chave, parte.arquivo, "o comentário");
+    },
+
+    /** Ficha das referências cruzadas (ou null se o catálogo não as tiver). */
+    fichaReferencias: function () { return fichaReferencias; },
+
+    registrarReferencias: function (livro, dados) {
+      referencias[livro] = dados;
+      avisarEspera("ref:" + livro, dados);
+    },
+
+    /** Carrega as referências cruzadas de um livro. Devolve uma Promise com {"cap.vers": "REF|REF|..."}. */
+    carregarReferencias: function (livro) {
+      if (referencias[livro]) return Promise.resolve(referencias[livro]);
+      var arquivo = fichaReferencias && fichaReferencias.arquivos && fichaReferencias.arquivos[livro];
+      if (!arquivo) return Promise.resolve({});
+      return carregarArquivo("ref:" + livro, arquivo, "as referências cruzadas");
+    },
+
+    registrarLexico: function (dados) {
+      lexicos[dados.id] = dados;
+      avisarEspera("lexico:" + dados.id, dados);
+    },
+
+    infoVersao: function (id) {
+      for (var i = 0; i < catalogo.length; i++) if (catalogo[i].id === id) return catalogo[i];
+      return null;
+    },
+
+    /** Carrega uma versão (uma vez só). Devolve uma Promise com os dados. */
+    carregarVersao: function (id) {
+      if (versoes[id]) return Promise.resolve(versoes[id]);
+      var info = Biblia.infoVersao(id);
+      if (!info) return Promise.reject(new Error("Versão desconhecida: " + id));
+      return carregarArquivo(id, info.arquivo, info.sigla);
+    },
+
+    /** Carrega um dicionário de Strong ("grego" ou "hebraico"). Devolve uma Promise com os dados. */
+    carregarLexico: function (id) {
+      if (lexicos[id]) return Promise.resolve(lexicos[id]);
+      var ficha = dicionarios.filter(function (d) { return d.id === id; })[0];
+      if (!ficha) return Promise.reject(new Error("Dicionário não encontrado: " + id + ". Rode ferramentas/gerar_dados.py."));
+      return carregarArquivo("lexico:" + id, ficha.arquivo, "o dicionário " + id);
+    }
+  };
+
+  raiz.Biblia = Biblia;
+})(typeof self !== "undefined" ? self : this);

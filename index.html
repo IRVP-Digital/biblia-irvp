@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="creme">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bíblia IRVP · Igreja Reformada Vida e Plenitude</title>
+<meta name="description" content="Bíblia de estudo gratuita da Igreja Reformada Vida e Plenitude: leitura, busca, comparação de versões e anotações pessoais, também sem internet.">
+<meta name="theme-color" content="#101b34">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/emblema-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/emblema-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="pular" href="#leitura">Pular para o texto bíblico</a>
+
+<header class="topo">
+  <div class="marca">
+    <img src="img/emblema-192.png" alt="" width="40" height="40">
+    <div class="marca-texto">
+      <strong id="nome-app">Bíblia IRVP</strong>
+      <span>Igreja Reformada Vida e Plenitude</span>
+    </div>
+  </div>
+  <form id="form-ir" class="ir" role="search" aria-label="Ir para uma passagem">
+    <label for="campo-ir" class="sr-only">Ir para uma passagem</label>
+    <input id="campo-ir" type="text" placeholder="Ir para… (ex.: Jo 3.16)" autocomplete="off" spellcheck="false" enterkeyhint="go">
+    <button type="submit">Ir</button>
+  </form>
+  <nav class="acoes" aria-label="Ferramentas">
+    <button type="button" data-painel="livros" aria-controls="painel">Livros</button>
+    <button type="button" data-painel="busca" aria-controls="painel">Buscar</button>
+    <button type="button" data-painel="anotacoes" aria-controls="painel">Anotações</button>
+    <button type="button" data-painel="estudo" aria-controls="painel" title="Confissões e catecismos, com os versículos de prova">Estudo</button>
+    <button type="button" data-painel="ajustes" aria-controls="painel">Ajustes</button>
+  </nav>
+</header>
+
+<div class="barra-leitura">
+  <button type="button" id="cap-anterior" class="seta" aria-label="Capítulo anterior" title="Capítulo anterior (seta para a esquerda)">‹</button>
+  <h1 id="titulo-cap">Carregando…</h1>
+  <button type="button" id="cap-seguinte" class="seta" aria-label="Próximo capítulo" title="Próximo capítulo (seta para a direita)">›</button>
+  <div class="versoes">
+    <label><span class="rotulo">Versão</span> <select id="sel-versao"></select></label>
+    <label><span class="rotulo">Comparar</span> <select id="sel-comparar"><option value="">Sem comparação</option></select></label>
+  </div>
+  <div id="roteiro" class="roteiro" role="group" aria-label="Lista de versículos em sequência" hidden>
+    <button type="button" id="roteiro-anterior" class="botao-roteiro" aria-label="Versículo anterior da lista">‹<span class="palavra-roteiro"> Anterior</span></button>
+    <button type="button" id="roteiro-lista" class="link roteiro-nome"></button>
+    <button type="button" id="roteiro-seguinte" class="botao-roteiro" aria-label="Próximo versículo da lista"><span class="palavra-roteiro">Próximo </span>›</button>
+    <button type="button" id="roteiro-sair" class="botao-roteiro" aria-label="Sair da leitura em sequência" title="Sair da leitura em sequência">✕</button>
+  </div>
+</div>
+
+<main id="leitura" class="leitura" tabindex="-1">
+  <noscript><p class="aviso-fixo">Este aplicativo precisa do JavaScript ligado no navegador.</p></noscript>
+</main>
+
+<aside id="painel" class="painel" hidden aria-labelledby="painel-titulo">
+  <div class="painel-topo">
+    <h2 id="painel-titulo"></h2>
+    <button type="button" id="fechar-painel" aria-label="Fechar painel">✕</button>
+  </div>
+  <div id="painel-corpo" class="painel-corpo"></div>
+</aside>
+
+<div id="barra-selecao" class="barra-selecao" hidden role="toolbar" aria-label="Ações com os versículos selecionados">
+  <span id="sel-info" class="sel-info"></span>
+  <button type="button" data-acao="copiar">Copiar</button>
+  <button type="button" data-acao="anotar">Anotar</button>
+  <button type="button" data-acao="marcar">Marcar</button>
+  <button type="button" data-acao="lista" title="Adicionar a uma lista de versículos (tecla A)">Lista</button>
+  <button type="button" data-acao="original" title="Ver este versículo no grego ou no hebraico, com as palavras clicáveis">Original</button>
+  <button type="button" data-acao="referencias" title="Referências cruzadas: outros versículos sobre o mesmo assunto (tecla R)">Referências</button>
+  <button type="button" data-acao="comentario" title="Comentário de Calvino sobre este versículo (tecla C)">Comentário</button>
+  <span class="cores" role="group" aria-label="Destacar com cor">
+    <button type="button" data-acao="destacar" data-cor="amarelo" class="cor amarelo" aria-label="Destacar em amarelo"></button>
+    <button type="button" data-acao="destacar" data-cor="verde" class="cor verde" aria-label="Destacar em verde"></button>
+    <button type="button" data-acao="destacar" data-cor="azul" class="cor azul" aria-label="Destacar em azul"></button>
+    <button type="button" data-acao="destacar" data-cor="rosa" class="cor rosa" aria-label="Destacar em rosa"></button>
+    <button type="button" data-acao="destacar" data-cor="" class="cor sem" aria-label="Tirar destaque">⌫</button>
+  </span>
+  <button type="button" data-acao="limpar" aria-label="Desfazer seleção">✕</button>
+</div>
+
+<div id="escolher-lista" class="escolher-lista" role="dialog" aria-labelledby="escolher-lista-titulo" hidden></div>
+
+<div id="nota-rodape" class="nota-rodape" role="dialog" aria-label="Nota de rodapé" hidden>
+  <p id="nota-rodape-texto"></p>
+  <button type="button" id="fechar-nota" aria-label="Fechar nota">✕</button>
+</div>
+
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+<footer class="rodape">
+  <span id="credito"></span>
+  <button type="button" class="link" data-painel="sobre">Sobre e licenças</button>
+</footer>
+
+<script src="js/texto.js"></script>
+<script src="js/livros.js"></script>
+<script src="js/referencias.js"></script>
+<script src="js/busca.js"></script>
+<script src="js/armazenamento.js"></script>
+<script src="js/nucleo.js"></script>
+<script src="data/catalogo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
