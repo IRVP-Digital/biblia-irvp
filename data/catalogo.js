@@ -55,6 +55,33 @@ Biblia.registrarCatalogo([
   "vermelho_origem": "marcação aproximada, copiada da KJV em 1.914 versículos. Onde a regra ficou em dúvida (fala misturada com narração, ou numeração diferente da KJV), o versículo ficou sem vermelho."
  },
  {
+  "id": "arc1911a",
+  "sigla": "ARC1911A",
+  "nome": "Almeida Revista e Corrigida 1911 (grafia atualizada)",
+  "idioma": "pt-BR",
+  "direcao": "ltr",
+  "versificacao": "propria",
+  "nota_versificacao": "A edição de 1911 numera este capítulo um pouco diferente das Bíblias atuais (ex.: Juízes 5.32, 1 Samuel 20.43, 1 Reis 22.54, 2 Coríntios 13 com 13 versículos e 3 João 15). Por isso, perto do fim do capítulo os números podem ficar desencontrados.",
+  "descricao": "O mesmo texto da Almeida Revista e Corrigida de 1911 (Lisboa), com a ortografia atualizada para a de hoje SEM trocar palavras: só muda a grafia (\"elle\" → \"ele\", \"creou\" → \"criou\", \"logar\" → \"lugar\", \"d’elle\" → \"dele\", acentos). Vocabulário, ordem das palavras e nomes próprios ficam como em 1911. Com as notas de alternativas da edição.",
+  "arquivo": "data/arc1911a.js",
+  "licenca": {
+   "nome": "Domínio público",
+   "url": "https://www.gutenberg.org/policy/permission.html",
+   "pagina_direitos": "https://www.gutenberg.org/ebooks/62383",
+   "credito": "A Biblia Sagrada, traduzida em portuguez por João Ferreira d’Almeida, Edição Revista e Corrigida (Lisboa: Deposito das Escripturas Sagradas, 1911). Domínio público. Transcrição de Júlio Reis, abi278, Sergio Queiroz e da equipe Online Distributed Proofreading (pgdp.net), publicada pelo Project Gutenberg (ebook 62383). No app: grafia atualizada pela IRVP (sem trocar palavras; ferramentas/grafia_atual.py), com as notas de alternativas; referências cruzadas, passagens paralelas e datas da margem não são exibidas.",
+   "evidencia": "Página do ebook 62383 no Project Gutenberg: 'Public domain in the USA.' Política de permissões do Gutenberg: para obras em domínio público nos EUA 'nobody can grant, or withhold, permission'; uso não comercial do nome 'Project Gutenberg' dispensa permissão (notas da pesquisa de 12/12/2026). Brasil (avaliação, não parecer jurídico): Almeida morreu em 1691; a revisão de 1900 não traz o nome dos revisores (obra anônima), e a proteção de obra anônima é de 70 anos contados da publicação (Lei 9.610/98, art. 43), prazo já vencido. Arquivo 62383-0.txt de 18/10/2024, baixado em 13/12/2026 do espelho gutenberg.pglaf.org."
+  },
+  "fonte": "Project Gutenberg, ebook 62383 (transcrição do Distributed Proofreaders)",
+  "fonte_url": "https://www.gutenberg.org/ebooks/62383",
+  "paragrafos_origem": "O arquivo de origem não traz a divisão em parágrafos. No modo parágrafo, o app usa a divisão de outra versão (KJV no Antigo Testamento e TR no Novo Testamento), só nos capítulos com a mesma numeração de versículos.",
+  "strong": false,
+  "strong_credito": "",
+  "strong_automatico": false,
+  "versificacao_credito": "",
+  "vermelho": "aproximado",
+  "vermelho_origem": "marcação aproximada, copiada da KJV em 1.914 versículos. Onde a regra ficou em dúvida (fala misturada com narração, ou numeração diferente da KJV), o versículo ficou sem vermelho."
+ },
+ {
   "id": "kjv",
   "sigla": "KJV",
   "nome": "King James Version (1769)",

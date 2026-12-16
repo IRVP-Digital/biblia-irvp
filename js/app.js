@@ -13,7 +13,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.10.0" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.11.0" };
   var PADRAO = {
     versao: "blivre", comparar: "", tema: "creme", fonte: 19,
     notasRodape: true, letrasVermelhas: true, cantilacao: false, paragrafos: false, ultimo: "GEN.1",
@@ -150,12 +150,38 @@
   }
 
   // ------------------------------------------------------------------ aparência
+  /** Temas de cor (Ajustes > Aparência). "auto" segue o aparelho: Creme de dia, Marinho à noite.
+   *  barra = cor da barra do navegador no celular; as outras cores só desenham a amostra do cartão. */
+  var TEMAS = [
+    { id: "auto", nome: "Automático", nota: "segue o aparelho", grupo: "" },
+    { id: "claro", nome: "Claro", nota: "branco", grupo: "Claros", fundo: "#ffffff", texto: "#111827", destaque: "#d6ac62", barra: "#101b34" },
+    { id: "creme", nome: "Creme", nota: "padrão IRVP", grupo: "Claros", fundo: "#fffdf8", texto: "#1d2433", destaque: "#d6ac62", barra: "#101b34" },
+    { id: "sepia", nome: "Sépia", nota: "papel antigo", grupo: "Claros", fundo: "#f7eedb", texto: "#3a2e1f", destaque: "#b5893a", barra: "#3a2e1f" },
+    { id: "cinza", nome: "Cinza", nota: "claro suave", grupo: "Intermediários", fundo: "#e3e6ea", texto: "#1a212c", destaque: "#d6ac62", barra: "#1a212c" },
+    { id: "penumbra", nome: "Penumbra", nota: "escuro suave", grupo: "Intermediários", fundo: "#2f3541", texto: "#e4e1d9", destaque: "#e6c98c", barra: "#262b35", escuro: true },
+    { id: "escuro", nome: "Marinho", nota: "escuro IRVP", grupo: "Escuros", fundo: "#101b34", texto: "#ece6d6", destaque: "#d6ac62", barra: "#0b1426", escuro: true },
+    { id: "noite", nome: "Noite", nota: "preto, pouca luz", grupo: "Escuros", fundo: "#000000", texto: "#cfcac0", destaque: "#cfb070", barra: "#000000", escuro: true },
+    { id: "contraste", nome: "Alto contraste", nota: "máxima leitura", grupo: "Acessibilidade", fundo: "#000000", texto: "#ffffff", destaque: "#ffd966", barra: "#000000", escuro: true }
+  ];
+  var escuroNoAparelho = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  if (escuroNoAparelho && escuroNoAparelho.addEventListener) {
+    escuroNoAparelho.addEventListener("change", function () { if (prefs.tema === "auto") aplicarAparencia(); });
+  }
+  function temaEfetivo() {
+    if (prefs.tema === "auto") return escuroNoAparelho && escuroNoAparelho.matches ? "escuro" : "creme";
+    return TEMAS.some(function (t) { return t.id === prefs.tema && t.id !== "auto"; }) ? prefs.tema : "creme";
+  }
+
   function aplicarAparencia() {
-    document.documentElement.setAttribute("data-tema", prefs.tema);
+    var efetivo = temaEfetivo();
+    var dados = TEMAS.filter(function (t) { return t.id === efetivo; })[0];
+    document.documentElement.setAttribute("data-tema", efetivo);
+    document.documentElement.setAttribute("data-modo", dados.escuro ? "escuro" : "claro");
+    document.documentElement.style.colorScheme = dados.escuro ? "dark" : "light";
     document.documentElement.style.setProperty("--tam-texto", prefs.fonte + "px");
     document.body.classList.toggle("sem-notas", !prefs.notasRodape);
     document.body.classList.toggle("letras-vermelhas", !!prefs.letrasVermelhas);
-    var cor = { creme: "#101b34", claro: "#101b34", escuro: "#0b1426" }[prefs.tema] || "#101b34";
+    var cor = dados.barra || "#101b34";
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", cor);
   }
@@ -618,14 +644,17 @@
     // campos: 0 palavra, 1 transliteração, 2 pronúncia, 3 origem, 4 definição, 5 KJV (inglês, Strong original);
     // 6 origem e 7 definição em português (tradução própria, em revisão); 8 como a Bíblia Livre traduz
     var temPt = !!(e[7] || e[6]);
-    if (temPt) {
-      if (e[7]) partes.push("<h4>Significado</h4><p>" + linksStrong(e[7]) + "</p>");
-      if (e[6]) partes.push("<h4>Origem da palavra</h4><p>" + linksStrong(e[6]) + "</p>");
+    // no Strong, origem e significado formam uma frase só ("de afinidade incerta; uma divindade...; figuradamente, um magistrado"):
+    // mostrar juntos, na ordem dele, com a origem em tom mais leve
+    function blocoSentido(origem, definicao) {
+      if (!origem && !definicao) return "";
+      return '<h4>Origem e significado</h4><p class="verbete-sentido">' + (origem ? '<span class="verbete-origem">' + linksStrong(origem) + "</span> " : "") +
+        (definicao ? linksStrong(definicao) : "") + "</p>";
     }
+    if (temPt) partes.push(blocoSentido(e[6], e[7]));
     if (e[8]) partes.push('<h4>Na Bíblia Livre</h4><p class="verbete-usos">' + esc(e[8]) +
       ' <small class="dica">(ligação automática: pode haver erros)</small></p>');
-    var ingles = (e[4] ? "<h4>Significado</h4><p>" + linksStrong(e[4]) + "</p>" : "") +
-      (e[3] ? "<h4>Origem da palavra</h4><p>" + linksStrong(e[3]) + "</p>" : "") +
+    var ingles = blocoSentido(e[3], e[4]) +
       (e[5] ? "<h4>Como a King James traduz</h4><p>" + linksStrong(e[5]) + "</p>" : "");
     if (temPt) {
       partes.push('<p class="dica aviso-traducao">Tradução própria da IRVP a partir do texto original de Strong, <b>em revisão</b>.</p>');
@@ -2009,8 +2038,21 @@
   }
 
   function painelAjustes() {
-    var tema = function (valor, rotulo) {
-      return '<label class="opcao"><input type="radio" name="tema" value="' + valor + '"' + (prefs.tema === valor ? " checked" : "") + "> " + rotulo + "</label>";
+    var cartaoTema = function (t) {
+      var amostra = t.id === "auto" ? '<span class="tema-amostra" aria-hidden="true"><b>Aa</b></span>'
+        : '<span class="tema-amostra" aria-hidden="true" style="background:' + t.fundo + ";color:" + t.texto + '"><b>Aa</b><i style="background:' +
+          t.texto + ';opacity:.35"></i><em style="background:' + t.destaque + '"></em></span>';
+      return '<label class="tema-cartao' + (t.id === "auto" ? " auto" : "") + '"><input type="radio" name="tema" value="' + t.id + '"' +
+        (prefs.tema === t.id ? " checked" : "") + ">" + amostra + '<span class="tema-nome">' + esc(t.nome) + "<small>" + esc(t.nota) + "</small></span></label>";
+    };
+    var escolhaTema = function () {
+      var grupos = [], html = "";
+      TEMAS.forEach(function (t) { if (grupos.indexOf(t.grupo) === -1) grupos.push(t.grupo); });
+      grupos.forEach(function (g) {
+        if (g) html += '<p class="temas-grupo">' + esc(g) + "</p>";
+        html += '<div class="temas">' + TEMAS.filter(function (t) { return t.grupo === g; }).map(cartaoTema).join("") + "</div>";
+      });
+      return html;
     };
     var radio = function (nome, valor, rotulo, marcado) {
       return '<label class="opcao"><input type="radio" name="' + nome + '" value="' + valor + '"' + (marcado ? " checked" : "") + "> " + rotulo + "</label>";
@@ -2020,7 +2062,7 @@
       return '<label class="opcao"><input type="checkbox" id="' + id + '"' + (marcado ? " checked" : "") + "> " + rotulo + "</label>";
     };
     var html =
-      "<h3>Aparência</h3><fieldset><legend>Tema</legend>" + tema("creme", "Creme") + tema("claro", "Claro") + tema("escuro", "Escuro") + "</fieldset>" +
+      "<h3>Aparência</h3><fieldset class=\"escolha-tema\"><legend>Tema de cores</legend>" + escolhaTema() + "</fieldset>" +
       '<label for="tam-fonte">Tamanho da letra: <b id="valor-fonte">' + prefs.fonte + "</b></label>" +
       '<input type="range" id="tam-fonte" min="15" max="30" step="1" value="' + prefs.fonte + '">' +
       '<p class="amostra">No princípio era o Verbo, e o Verbo estava com Deus.</p>' +

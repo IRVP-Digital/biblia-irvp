@@ -28,6 +28,8 @@
   --rosa: #f6d5e1;
 }
 
+/* Temas (Ajustes > Aparência). Contraste conferido pela norma WCAG AA (texto >= 4,5:1 sobre o papel e
+   sobre todas as cores de destaque). Os temas escuros recebem também data-modo="escuro". */
 html[data-tema="claro"] {
   --fundo: #ffffff;
   --papel: #ffffff;
@@ -37,6 +39,54 @@ html[data-tema="claro"] {
   --selecao: #f3e6c4;
 }
 
+html[data-tema="sepia"] {
+  --fundo: #efe4cc;
+  --papel: #f7eedb;
+  --texto: #3a2e1f;
+  --suave: #66553d;
+  --linha: #d9c7a3;
+  --selecao: #e6cf98;
+  --marca-texto: #f0cf73;
+  --vermelho: #8a1c12;
+  --ocre: #6a4b18;
+  --amarelo: #efdc93;
+  --verde: #d6e0b4;
+  --azul: #cfdbe0;
+  --rosa: #ecccc4;
+}
+
+html[data-tema="cinza"] {
+  --fundo: #d3d7dc;
+  --papel: #e3e6ea;
+  --texto: #1a212c;
+  --suave: #414b59;
+  --linha: #bcc3cc;
+  --selecao: #e6d6aa;
+  --marca-texto: #f2d77c;
+  --vermelho: #861414;
+  --ocre: #5f4719;
+  --amarelo: #ebdf98;
+  --verde: #cadfbb;
+  --azul: #c5d7ee;
+  --rosa: #e9c5d2;
+}
+
+html[data-tema="penumbra"] {
+  --fundo: #262b35;
+  --papel: #2f3541;
+  --texto: #e4e1d9;
+  --suave: #b4bac6;
+  --linha: #454c5b;
+  --selecao: #463d25;
+  --marca-texto: #54451a;
+  --vermelho: #ffabab;
+  --ocre: #e6c98c;
+  --amarelo: #454019;
+  --verde: #2e4832;
+  --azul: #2b445f;
+  --rosa: #552f45;
+}
+
 html[data-tema="escuro"] {
   --fundo: #0b1426;
   --papel: #101b34;
@@ -44,7 +94,7 @@ html[data-tema="escuro"] {
   --suave: #b8c0cf;
   --linha: #26324d;
   --selecao: #3a3420;
-  --marca-texto: #6b5414;
+  --marca-texto: #4f3e10;
   --vermelho: #ff9b9b;
   --amarelo: #4d4415;
   --verde: #1f3d24;
@@ -52,6 +102,43 @@ html[data-tema="escuro"] {
   --rosa: #4a2133;
   --ocre: #e2c27f;
 }
+
+html[data-tema="noite"] {
+  --marinho: #0d1322;
+  --fundo: #000000;
+  --papel: #000000;
+  --texto: #cfcac0;
+  --suave: #9d9a92;
+  --linha: #262626;
+  --selecao: #3a3320;
+  --marca-texto: #45380e;
+  --vermelho: #e89292;
+  --ocre: #cfb070;
+  --amarelo: #3d3712;
+  --verde: #1a3020;
+  --azul: #172a40;
+  --rosa: #3b1b2a;
+}
+
+html[data-tema="contraste"] {
+  --marinho: #000000;
+  --dourado: #ffd966;
+  --fundo: #000000;
+  --papel: #000000;
+  --texto: #ffffff;
+  --suave: #f0f0f0;
+  --linha: #9a9a9a;
+  --selecao: #00336b;
+  --marca-texto: #4a3a00;
+  --vermelho: #ff9e9e;
+  --ocre: #ffd966;
+  --amarelo: #4a4400;
+  --verde: #00451f;
+  --azul: #00336b;
+  --rosa: #5c0030;
+}
+html[data-tema="contraste"] .topo, html[data-tema="contraste"] .painel-topo { border-bottom: 2px solid #ffffff; }
+html[data-tema="contraste"] :focus-visible { outline-color: #ffd966; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--altura-barra, 61px) + 10px); }
@@ -189,6 +276,7 @@ mark { background: var(--marca-texto); color: inherit; border-radius: 2px; paddi
 .formas { font-size: 14px; line-height: 1.7; }
 .credito-lexico { margin-top: 18px; font-size: 12px; color: var(--suave); }
 .verbete-usos small { font-size: 12px; }
+.verbete-origem { color: var(--suave); }
 .verbete-original { margin-top: 14px; border-top: 1px solid var(--linha, rgba(127,127,127,.25)); padding-top: 8px; }
 .verbete-original summary { cursor: pointer; font: 600 13px var(--sans); color: var(--suave); padding: 6px 0; }
 .verbete-original[open] summary { margin-bottom: 4px; }
@@ -306,7 +394,7 @@ html [lang="hbo"] { font-family: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "
   min-height: 44px; margin-top: 12px; padding: 8px 20px; border: 0; border-radius: var(--raio);
   background: var(--marinho); color: #fff; font-weight: 700;
 }
-html[data-tema="escuro"] .botao-principal { background: var(--dourado); color: var(--marinho); }
+html[data-modo="escuro"] .botao-principal { background: var(--dourado); color: var(--marinho); }
 .link { background: none; border: 0; padding: 4px 0; color: var(--ocre); text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
 .voltar { margin-bottom: 6px; }
 .ajuda { margin-top: 14px; color: var(--suave); font-size: 14px; }
@@ -334,7 +422,7 @@ html[data-tema="escuro"] .botao-principal { background: var(--dourado); color: v
 }
 .aba-caderno:hover { border-color: var(--dourado); }
 .aba-caderno.ativa { background: var(--marinho); border-color: var(--marinho); color: #fff; }
-html[data-tema="escuro"] .aba-caderno.ativa { background: var(--dourado); border-color: var(--dourado); color: var(--marinho); }
+html[data-modo="escuro"] .aba-caderno.ativa { background: var(--dourado); border-color: var(--dourado); color: var(--marinho); }
 .novo-caderno { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .painel-corpo .novo-caderno input[type="text"] { flex: 1 1 180px; width: auto; min-width: 0; }
 .lista-cadernos { list-style: none; margin: 0; padding: 0; }
@@ -566,3 +654,18 @@ kbd { border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 4
 .correspondencias ul { margin: 2px 0 10px; padding-left: 1.2em; }
 .correspondencias li { margin: 2px 0; }
 .aviso-automatico { border-left: 3px solid var(--ocre); padding-left: 8px; }
+
+/* Escolha do tema (Ajustes > Aparência): cartões com amostra das cores. */
+.temas-grupo { margin: 4px 0 2px; font: 600 12px/1.4 var(--sans); color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.tema-cartao { position: relative; display: block; cursor: pointer; border: 2px solid var(--linha); border-radius: 10px; padding: 0; background: var(--papel); overflow: hidden; }
+.tema-cartao input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tema-cartao:has(input:checked) { border-color: var(--dourado); box-shadow: 0 0 0 2px var(--dourado); }
+.tema-cartao:has(input:focus-visible) { outline: 2px dashed var(--suave); outline-offset: 3px; }
+.tema-amostra { display: block; height: 62px; padding: 8px 10px; border-bottom: 1px solid var(--linha); font-family: var(--serif); }
+.tema-amostra b { display: block; font-size: 22px; line-height: 1.1; }
+.tema-amostra i { display: inline-block; margin-top: 6px; width: 70%; height: 6px; border-radius: 3px; }
+.tema-amostra em { display: inline-block; margin: 6px 0 0 4px; width: 16%; height: 6px; border-radius: 3px; }
+.tema-nome { display: block; padding: 6px 8px 7px; font: 600 13px/1.3 var(--sans); color: var(--texto); }
+.tema-nome small { display: block; font-weight: 400; color: var(--suave); font-size: 11.5px; }
+.tema-cartao.auto .tema-amostra { background: linear-gradient(135deg, #fffdf8 0 50%, #101b34 50% 100%); color: #b5893a; }
