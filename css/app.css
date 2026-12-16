@@ -188,6 +188,10 @@ mark { background: var(--marca-texto); color: inherit; border-radius: 2px; paddi
 .ref-strong { font: 600 .95em var(--sans); padding: 0 2px; }
 .formas { font-size: 14px; line-height: 1.7; }
 .credito-lexico { margin-top: 18px; font-size: 12px; color: var(--suave); }
+.verbete-usos small { font-size: 12px; }
+.verbete-original { margin-top: 14px; border-top: 1px solid var(--linha, rgba(127,127,127,.25)); padding-top: 8px; }
+.verbete-original summary { cursor: pointer; font: 600 13px var(--sans); color: var(--suave); padding: 6px 0; }
+.verbete-original[open] summary { margin-bottom: 4px; }
 .verso-original { margin: 6px 0 12px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo); font: 1.25em/1.9 var(--serif); }
 .verso-original[lang="hbo"] { font-size: 1.45em; line-height: 2.1; text-align: right; }
 .nav-original { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; font-size: 14px; }

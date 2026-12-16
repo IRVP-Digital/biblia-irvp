@@ -13,7 +13,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.9.2" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.10.0" };
   var PADRAO = {
     versao: "blivre", comparar: "", tema: "creme", fonte: 19,
     notasRodape: true, letrasVermelhas: true, cantilacao: false, paragrafos: false, ultimo: "GEN.1",
@@ -615,10 +615,25 @@
         return c === codigo ? "<b>" + esc(c) + "</b>" : '<button type="button" class="link ref-strong" data-verbete="' + esc(c) + '">' + esc(c) + "</button>";
       }).join(" · ") + "</p>");
     }
-    if (e[4]) partes.push("<h4>Significado</h4><p>" + linksStrong(e[4]) + "</p>");
-    if (e[3]) partes.push("<h4>Origem da palavra</h4><p>" + linksStrong(e[3]) + "</p>");
-    if (e[5]) partes.push("<h4>Como a King James traduz</h4><p>" + linksStrong(e[5]) + "</p>");
-    partes.push('<p class="dica">O dicionário de Strong está em inglês, como foi escrito. A versão em português fica para uma próxima fase.</p>');
+    // campos: 0 palavra, 1 transliteração, 2 pronúncia, 3 origem, 4 definição, 5 KJV (inglês, Strong original);
+    // 6 origem e 7 definição em português (tradução própria, em revisão); 8 como a Bíblia Livre traduz
+    var temPt = !!(e[7] || e[6]);
+    if (temPt) {
+      if (e[7]) partes.push("<h4>Significado</h4><p>" + linksStrong(e[7]) + "</p>");
+      if (e[6]) partes.push("<h4>Origem da palavra</h4><p>" + linksStrong(e[6]) + "</p>");
+    }
+    if (e[8]) partes.push('<h4>Na Bíblia Livre</h4><p class="verbete-usos">' + esc(e[8]) +
+      ' <small class="dica">(ligação automática: pode haver erros)</small></p>');
+    var ingles = (e[4] ? "<h4>Significado</h4><p>" + linksStrong(e[4]) + "</p>" : "") +
+      (e[3] ? "<h4>Origem da palavra</h4><p>" + linksStrong(e[3]) + "</p>" : "") +
+      (e[5] ? "<h4>Como a King James traduz</h4><p>" + linksStrong(e[5]) + "</p>" : "");
+    if (temPt) {
+      partes.push('<p class="dica aviso-traducao">Tradução própria da IRVP a partir do texto original de Strong, <b>em revisão</b>.</p>');
+      if (ingles) partes.push('<details class="verbete-original"><summary>Texto original de Strong (inglês)</summary><div lang="en">' + ingles + "</div></details>");
+    } else {
+      partes.push('<div lang="en">' + ingles + "</div>");
+      partes.push('<p class="dica">Este verbete ainda não tem tradução para o português; está como Strong escreveu, em inglês.</p>');
+    }
     var opcoes = versoesComStrong(letra);
     var padrao = ctx && ctx.versao && ctx.versao.strong ? ctx.versao.id : (versaoAtual() && versaoAtual().strong && opcoes.some(function (v) { return v.id === prefs.versao; }) ? prefs.versao : (letra === "H" ? "wlc" : "tr"));
     partes.push('<h4>Onde mais aparece</h4><div class="verbete-acoes"><label>Procurar na <select id="versao-ocorrencias">' +

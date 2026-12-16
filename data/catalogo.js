@@ -195,12 +195,13 @@ Biblia.registrarDicionarios([
   "id": "grego",
   "idioma": "grc",
   "nome": "Dicionário de Strong: grego (1890)",
-  "descricao": "Dicionário das palavras gregas do Novo Testamento, de James Strong (Strong's Exhaustive Concordance, 1890), em inglês.",
+  "descricao": "Dicionário das palavras gregas do Novo Testamento, de James Strong (Strong's Exhaustive Concordance, 1890), em inglês, com tradução própria em português (em revisão).",
   "arquivo": "data/lexico-grego.js",
   "licenca": {
    "nome": "Domínio público",
-   "credito": "James Strong, Dictionary of the Greek Words (1890). Domínio público (\"Public Domain -- Copy Freely\"). Texto digital em XML preparado por Ulrik Petersen (versão 1.4, 2007), distribuído pelo projeto Open Scriptures.",
-   "url": ""
+   "credito": "James Strong, Dictionary of the Greek Words (1890). Domínio público (\"Public Domain -- Copy Freely\"). Texto digital em XML preparado por Ulrik Petersen (versão 1.4, 2007), distribuído pelo projeto Open Scriptures. Tradução para o português: tradução própria da Igreja Reformada Vida e Plenitude (2026), feita a partir do texto original de Strong, em revisão.",
+   "url": "",
+   "traducao": "Tradução para o português: tradução própria da Igreja Reformada Vida e Plenitude (2026), feita a partir do texto original de Strong, em revisão."
   },
   "fonte": "Projeto Open Scriptures (repositório strongs)",
   "fonte_url": "https://github.com/openscriptures/strongs"
@@ -209,12 +210,13 @@ Biblia.registrarDicionarios([
   "id": "hebraico",
   "idioma": "hbo",
   "nome": "Dicionário de Strong: hebraico e aramaico (1894)",
-  "descricao": "Dicionário das palavras hebraicas e aramaicas do Antigo Testamento, de James Strong (1894), em inglês.",
+  "descricao": "Dicionário das palavras hebraicas e aramaicas do Antigo Testamento, de James Strong (1894), em inglês, com tradução própria em português (em revisão).",
   "arquivo": "data/lexico-hebraico.js",
   "licenca": {
    "nome": "Domínio público",
-   "credito": "James Strong, A Concise Dictionary of the Words in the Hebrew Bible (1894). Domínio público. Texto digital em XML de David Troidl e David Instone-Brewer, distribuído pelo projeto Open Scriptures. No app: só o texto do próprio Strong.",
-   "url": ""
+   "credito": "James Strong, A Concise Dictionary of the Words in the Hebrew Bible (1894). Domínio público. Texto digital em XML de David Troidl e David Instone-Brewer, distribuído pelo projeto Open Scriptures. No app: só o texto do próprio Strong. Tradução para o português: tradução própria da Igreja Reformada Vida e Plenitude (2026), feita a partir do texto original de Strong, em revisão.",
+   "url": "",
+   "traducao": "Tradução para o português: tradução própria da Igreja Reformada Vida e Plenitude (2026), feita a partir do texto original de Strong, em revisão."
   },
   "fonte": "Projeto Open Scriptures (repositório strongs)",
   "fonte_url": "https://github.com/openscriptures/strongs"
