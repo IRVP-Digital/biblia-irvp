@@ -67,12 +67,15 @@
 <div id="barra-selecao" class="barra-selecao" hidden role="toolbar" aria-label="Ações com os versículos selecionados">
   <span id="sel-info" class="sel-info"></span>
   <button type="button" data-acao="copiar">Copiar</button>
+  <button type="button" data-acao="link" title="Copiar o endereço desta passagem, para mandar a alguém">Copiar link</button>
+  <button type="button" data-acao="projetar" title="Projetar no telão: tela cheia, letra grande (tecla T)">Projetar</button>
   <button type="button" data-acao="anotar">Anotar</button>
   <button type="button" data-acao="marcar">Marcar</button>
   <button type="button" data-acao="lista" title="Adicionar a uma lista de versículos (tecla A)">Lista</button>
   <button type="button" data-acao="original" title="Ver este versículo no grego ou no hebraico, com as palavras clicáveis">Original</button>
   <button type="button" data-acao="referencias" title="Referências cruzadas: outros versículos sobre o mesmo assunto (tecla R)">Referências</button>
-  <button type="button" data-acao="comentario" title="Comentário de Calvino sobre este versículo (tecla C)">Comentário</button>
+  <button type="button" data-acao="confissoes" title="Onde as confissões e as Institutas usam este versículo como prova (tecla F)">Confissões</button>
+  <button type="button" data-acao="comentario" title="Comentário (Calvino, Matthew Henry, Gill) sobre este versículo (tecla C)">Comentário</button>
   <span class="cores" role="group" aria-label="Destacar com cor">
     <button type="button" data-acao="destacar" data-cor="amarelo" class="cor amarelo" aria-label="Destacar em amarelo"></button>
     <button type="button" data-acao="destacar" data-cor="verde" class="cor verde" aria-label="Destacar em verde"></button>
@@ -88,6 +91,23 @@
 <div id="nota-rodape" class="nota-rodape" role="dialog" aria-label="Nota de rodapé" hidden>
   <p id="nota-rodape-texto"></p>
   <button type="button" id="fechar-nota" aria-label="Fechar nota">✕</button>
+</div>
+
+<div id="projecao" class="projecao" hidden role="dialog" aria-modal="true" aria-label="Projeção da passagem" tabindex="-1">
+  <div class="projecao-canto">
+    <span id="projecao-ref" class="projecao-ref"></span>
+    <span class="projecao-controles">
+      <button type="button" data-proj="menos" aria-label="Letra menor" title="Letra menor (tecla -)">A−</button>
+      <button type="button" data-proj="mais" aria-label="Letra maior" title="Letra maior (tecla +)">A+</button>
+      <button type="button" data-proj="sair" aria-label="Sair da projeção" title="Sair (Esc)">✕</button>
+    </span>
+  </div>
+  <div id="projecao-texto" class="projecao-texto" aria-live="polite"></div>
+  <div class="projecao-pe">
+    <button type="button" data-proj="voltar" aria-label="Versículo anterior">‹ anterior</button>
+    <span id="projecao-conta" class="projecao-conta"></span>
+    <button type="button" data-proj="avancar" aria-label="Versículo seguinte">seguinte ›</button>
+  </div>
 </div>
 
 <div id="aviso" class="aviso" role="status" aria-live="polite"></div>

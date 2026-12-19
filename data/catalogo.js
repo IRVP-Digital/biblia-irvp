@@ -840,6 +840,1080 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-JUD.js"
     }
    ]
-  }
+  },
+  "tamanho_mb": 37
+ },
+ {
+  "id": "henry",
+  "nome": "Comentário completo de Matthew Henry",
+  "nome_curto": "Matthew Henry",
+  "idioma": "en",
+  "descricao": "O Comentário Completo de Matthew Henry sobre toda a Bíblia (1708–1714; o Novo Testamento foi concluído por colegas após a morte dele, em 1714), em inglês. Comenta por seção: o texto aparece com o trecho bíblico que ele trata. Henry era presbiteriano e batizava crianças: serve de apoio de leitura, não de doutrina da igreja.",
+  "fonte": "CrossWire Bible Society (módulo MHC), texto do Christian Classics Ethereal Library",
+  "fonte_url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=MHC",
+  "licenca": {
+   "nome": "Domínio público",
+   "url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=MHC",
+   "credito": "Comentário Completo de Matthew Henry sobre toda a Bíblia (1708–1714). Domínio público. Texto digital: Christian Classics Ethereal Library, módulo MHC da CrossWire Bible Society.",
+   "evidencia": "Arquivo mhc.conf do módulo (versão 2.2, 2022-08-29), baixado em 19/12/2026: \"DistributionLicense=Public Domain\" e \"Public Domain--Copy Freely\"."
+  },
+  "livros": {
+   "GEN": [
+    {
+     "de": 1,
+     "ate": 43,
+     "arquivo": "data/com-henry-GEN-1.js"
+    },
+    {
+     "de": 44,
+     "ate": 50,
+     "arquivo": "data/com-henry-GEN-2.js"
+    }
+   ],
+   "EXO": [
+    {
+     "de": 1,
+     "ate": 40,
+     "arquivo": "data/com-henry-EXO.js"
+    }
+   ],
+   "LEV": [
+    {
+     "de": 1,
+     "ate": 27,
+     "arquivo": "data/com-henry-LEV.js"
+    }
+   ],
+   "NUM": [
+    {
+     "de": 1,
+     "ate": 36,
+     "arquivo": "data/com-henry-NUM.js"
+    }
+   ],
+   "DEU": [
+    {
+     "de": 1,
+     "ate": 34,
+     "arquivo": "data/com-henry-DEU.js"
+    }
+   ],
+   "JOS": [
+    {
+     "de": 1,
+     "ate": 24,
+     "arquivo": "data/com-henry-JOS.js"
+    }
+   ],
+   "JDG": [
+    {
+     "de": 1,
+     "ate": 21,
+     "arquivo": "data/com-henry-JDG.js"
+    }
+   ],
+   "RUT": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-henry-RUT.js"
+    }
+   ],
+   "1SA": [
+    {
+     "de": 1,
+     "ate": 31,
+     "arquivo": "data/com-henry-1SA.js"
+    }
+   ],
+   "2SA": [
+    {
+     "de": 1,
+     "ate": 24,
+     "arquivo": "data/com-henry-2SA.js"
+    }
+   ],
+   "1KI": [
+    {
+     "de": 1,
+     "ate": 22,
+     "arquivo": "data/com-henry-1KI.js"
+    }
+   ],
+   "2KI": [
+    {
+     "de": 1,
+     "ate": 25,
+     "arquivo": "data/com-henry-2KI.js"
+    }
+   ],
+   "1CH": [
+    {
+     "de": 1,
+     "ate": 29,
+     "arquivo": "data/com-henry-1CH.js"
+    }
+   ],
+   "2CH": [
+    {
+     "de": 1,
+     "ate": 36,
+     "arquivo": "data/com-henry-2CH.js"
+    }
+   ],
+   "EZR": [
+    {
+     "de": 1,
+     "ate": 10,
+     "arquivo": "data/com-henry-EZR.js"
+    }
+   ],
+   "NEH": [
+    {
+     "de": 1,
+     "ate": 13,
+     "arquivo": "data/com-henry-NEH.js"
+    }
+   ],
+   "EST": [
+    {
+     "de": 1,
+     "ate": 10,
+     "arquivo": "data/com-henry-EST.js"
+    }
+   ],
+   "JOB": [
+    {
+     "de": 1,
+     "ate": 41,
+     "arquivo": "data/com-henry-JOB-1.js"
+    },
+    {
+     "de": 42,
+     "ate": 42,
+     "arquivo": "data/com-henry-JOB-2.js"
+    }
+   ],
+   "PSA": [
+    {
+     "de": 1,
+     "ate": 63,
+     "arquivo": "data/com-henry-PSA-1.js"
+    },
+    {
+     "de": 64,
+     "ate": 119,
+     "arquivo": "data/com-henry-PSA-2.js"
+    },
+    {
+     "de": 120,
+     "ate": 150,
+     "arquivo": "data/com-henry-PSA-3.js"
+    }
+   ],
+   "PRO": [
+    {
+     "de": 1,
+     "ate": 31,
+     "arquivo": "data/com-henry-PRO.js"
+    }
+   ],
+   "ECC": [
+    {
+     "de": 1,
+     "ate": 12,
+     "arquivo": "data/com-henry-ECC.js"
+    }
+   ],
+   "SNG": [
+    {
+     "de": 1,
+     "ate": 8,
+     "arquivo": "data/com-henry-SNG.js"
+    }
+   ],
+   "ISA": [
+    {
+     "de": 1,
+     "ate": 42,
+     "arquivo": "data/com-henry-ISA-1.js"
+    },
+    {
+     "de": 43,
+     "ate": 66,
+     "arquivo": "data/com-henry-ISA-2.js"
+    }
+   ],
+   "JER": [
+    {
+     "de": 1,
+     "ate": 37,
+     "arquivo": "data/com-henry-JER-1.js"
+    },
+    {
+     "de": 38,
+     "ate": 52,
+     "arquivo": "data/com-henry-JER-2.js"
+    }
+   ],
+   "LAM": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-henry-LAM.js"
+    }
+   ],
+   "EZK": [
+    {
+     "de": 1,
+     "ate": 40,
+     "arquivo": "data/com-henry-EZK-1.js"
+    },
+    {
+     "de": 41,
+     "ate": 48,
+     "arquivo": "data/com-henry-EZK-2.js"
+    }
+   ],
+   "DAN": [
+    {
+     "de": 1,
+     "ate": 12,
+     "arquivo": "data/com-henry-DAN.js"
+    }
+   ],
+   "HOS": [
+    {
+     "de": 1,
+     "ate": 14,
+     "arquivo": "data/com-henry-HOS.js"
+    }
+   ],
+   "JOL": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-henry-JOL.js"
+    }
+   ],
+   "AMO": [
+    {
+     "de": 1,
+     "ate": 9,
+     "arquivo": "data/com-henry-AMO.js"
+    }
+   ],
+   "OBA": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-henry-OBA.js"
+    }
+   ],
+   "JON": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-henry-JON.js"
+    }
+   ],
+   "MIC": [
+    {
+     "de": 1,
+     "ate": 7,
+     "arquivo": "data/com-henry-MIC.js"
+    }
+   ],
+   "NAM": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-henry-NAM.js"
+    }
+   ],
+   "HAB": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-henry-HAB.js"
+    }
+   ],
+   "ZEP": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-henry-ZEP.js"
+    }
+   ],
+   "HAG": [
+    {
+     "de": 1,
+     "ate": 2,
+     "arquivo": "data/com-henry-HAG.js"
+    }
+   ],
+   "ZEC": [
+    {
+     "de": 1,
+     "ate": 14,
+     "arquivo": "data/com-henry-ZEC.js"
+    }
+   ],
+   "MAL": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-henry-MAL.js"
+    }
+   ],
+   "MAT": [
+    {
+     "de": 1,
+     "ate": 15,
+     "arquivo": "data/com-henry-MAT-1.js"
+    },
+    {
+     "de": 16,
+     "ate": 28,
+     "arquivo": "data/com-henry-MAT-2.js"
+    }
+   ],
+   "MRK": [
+    {
+     "de": 1,
+     "ate": 16,
+     "arquivo": "data/com-henry-MRK.js"
+    }
+   ],
+   "LUK": [
+    {
+     "de": 1,
+     "ate": 22,
+     "arquivo": "data/com-henry-LUK-1.js"
+    },
+    {
+     "de": 23,
+     "ate": 24,
+     "arquivo": "data/com-henry-LUK-2.js"
+    }
+   ],
+   "JHN": [
+    {
+     "de": 1,
+     "ate": 12,
+     "arquivo": "data/com-henry-JHN-1.js"
+    },
+    {
+     "de": 13,
+     "ate": 21,
+     "arquivo": "data/com-henry-JHN-2.js"
+    }
+   ],
+   "ACT": [
+    {
+     "de": 1,
+     "ate": 18,
+     "arquivo": "data/com-henry-ACT-1.js"
+    },
+    {
+     "de": 19,
+     "ate": 28,
+     "arquivo": "data/com-henry-ACT-2.js"
+    }
+   ],
+   "ROM": [
+    {
+     "de": 1,
+     "ate": 16,
+     "arquivo": "data/com-henry-ROM.js"
+    }
+   ],
+   "1CO": [
+    {
+     "de": 1,
+     "ate": 16,
+     "arquivo": "data/com-henry-1CO.js"
+    }
+   ],
+   "2CO": [
+    {
+     "de": 1,
+     "ate": 13,
+     "arquivo": "data/com-henry-2CO.js"
+    }
+   ],
+   "GAL": [
+    {
+     "de": 1,
+     "ate": 6,
+     "arquivo": "data/com-henry-GAL.js"
+    }
+   ],
+   "EPH": [
+    {
+     "de": 1,
+     "ate": 6,
+     "arquivo": "data/com-henry-EPH.js"
+    }
+   ],
+   "PHP": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-henry-PHP.js"
+    }
+   ],
+   "COL": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-henry-COL.js"
+    }
+   ],
+   "1TH": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-henry-1TH.js"
+    }
+   ],
+   "2TH": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-henry-2TH.js"
+    }
+   ],
+   "1TI": [
+    {
+     "de": 1,
+     "ate": 6,
+     "arquivo": "data/com-henry-1TI.js"
+    }
+   ],
+   "2TI": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-henry-2TI.js"
+    }
+   ],
+   "TIT": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-henry-TIT.js"
+    }
+   ],
+   "PHM": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-henry-PHM.js"
+    }
+   ],
+   "HEB": [
+    {
+     "de": 1,
+     "ate": 13,
+     "arquivo": "data/com-henry-HEB.js"
+    }
+   ],
+   "JAS": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-henry-JAS.js"
+    }
+   ],
+   "1PE": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-henry-1PE.js"
+    }
+   ],
+   "2PE": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-henry-2PE.js"
+    }
+   ],
+   "1JN": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-henry-1JN.js"
+    }
+   ],
+   "2JN": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-henry-2JN.js"
+    }
+   ],
+   "3JN": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-henry-3JN.js"
+    }
+   ],
+   "JUD": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-henry-JUD.js"
+    }
+   ],
+   "REV": [
+    {
+     "de": 1,
+     "ate": 22,
+     "arquivo": "data/com-henry-REV.js"
+    }
+   ]
+  },
+  "tamanho_mb": 43
+ },
+ {
+  "id": "gill",
+  "nome": "Exposição de toda a Bíblia, de John Gill",
+  "nome_curto": "John Gill",
+  "idioma": "en",
+  "descricao": "A Exposição da Bíblia inteira de John Gill (1746–1763), pastor batista particular calvinista, em inglês. Comenta versículo por versículo, com introdução a cada capítulo no primeiro versículo.",
+  "fonte": "SermonIndex.net (módulo SWORD SIGILL), a partir do texto de Gill",
+  "fonte_url": "https://www.sermonindex.net/commentary/gill/",
+  "licenca": {
+   "nome": "Domínio público",
+   "url": "https://www.sermonindex.net/commentary/gill/",
+   "credito": "Exposição de toda a Bíblia, de John Gill (1746–1763). Domínio público (Gill morreu em 1771). Texto digital: módulo SWORD preparado pelo SermonIndex.net.",
+   "evidencia": "Arquivo sigill.conf do módulo (versão 1.0), baixado em 19/12/2026: \"DistributionLicense=Public Domain\"; a página de origem diz \"Public domain — free to copy, share and build on\". O rodapé geral do SermonIndex pede uso só não comercial do site; o uso da IRVP é sem fins comerciais."
+  },
+  "livros": {
+   "GEN": [
+    {
+     "de": 1,
+     "ate": 34,
+     "arquivo": "data/com-gill-GEN-1.js"
+    },
+    {
+     "de": 35,
+     "ate": 50,
+     "arquivo": "data/com-gill-GEN-2.js"
+    }
+   ],
+   "EXO": [
+    {
+     "de": 1,
+     "ate": 40,
+     "arquivo": "data/com-gill-EXO.js"
+    }
+   ],
+   "LEV": [
+    {
+     "de": 1,
+     "ate": 27,
+     "arquivo": "data/com-gill-LEV.js"
+    }
+   ],
+   "NUM": [
+    {
+     "de": 1,
+     "ate": 36,
+     "arquivo": "data/com-gill-NUM.js"
+    }
+   ],
+   "DEU": [
+    {
+     "de": 1,
+     "ate": 34,
+     "arquivo": "data/com-gill-DEU.js"
+    }
+   ],
+   "JOS": [
+    {
+     "de": 1,
+     "ate": 24,
+     "arquivo": "data/com-gill-JOS.js"
+    }
+   ],
+   "JDG": [
+    {
+     "de": 1,
+     "ate": 21,
+     "arquivo": "data/com-gill-JDG.js"
+    }
+   ],
+   "RUT": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-gill-RUT.js"
+    }
+   ],
+   "1SA": [
+    {
+     "de": 1,
+     "ate": 31,
+     "arquivo": "data/com-gill-1SA.js"
+    }
+   ],
+   "2SA": [
+    {
+     "de": 1,
+     "ate": 24,
+     "arquivo": "data/com-gill-2SA.js"
+    }
+   ],
+   "1KI": [
+    {
+     "de": 1,
+     "ate": 22,
+     "arquivo": "data/com-gill-1KI.js"
+    }
+   ],
+   "2KI": [
+    {
+     "de": 1,
+     "ate": 25,
+     "arquivo": "data/com-gill-2KI.js"
+    }
+   ],
+   "1CH": [
+    {
+     "de": 1,
+     "ate": 29,
+     "arquivo": "data/com-gill-1CH.js"
+    }
+   ],
+   "2CH": [
+    {
+     "de": 1,
+     "ate": 36,
+     "arquivo": "data/com-gill-2CH.js"
+    }
+   ],
+   "EZR": [
+    {
+     "de": 1,
+     "ate": 10,
+     "arquivo": "data/com-gill-EZR.js"
+    }
+   ],
+   "NEH": [
+    {
+     "de": 1,
+     "ate": 13,
+     "arquivo": "data/com-gill-NEH.js"
+    }
+   ],
+   "EST": [
+    {
+     "de": 1,
+     "ate": 10,
+     "arquivo": "data/com-gill-EST.js"
+    }
+   ],
+   "JOB": [
+    {
+     "de": 1,
+     "ate": 28,
+     "arquivo": "data/com-gill-JOB-1.js"
+    },
+    {
+     "de": 29,
+     "ate": 42,
+     "arquivo": "data/com-gill-JOB-2.js"
+    }
+   ],
+   "PSA": [
+    {
+     "de": 1,
+     "ate": 55,
+     "arquivo": "data/com-gill-PSA-1.js"
+    },
+    {
+     "de": 56,
+     "ate": 106,
+     "arquivo": "data/com-gill-PSA-2.js"
+    },
+    {
+     "de": 107,
+     "ate": 150,
+     "arquivo": "data/com-gill-PSA-3.js"
+    }
+   ],
+   "PRO": [
+    {
+     "de": 1,
+     "ate": 31,
+     "arquivo": "data/com-gill-PRO.js"
+    }
+   ],
+   "ECC": [
+    {
+     "de": 1,
+     "ate": 12,
+     "arquivo": "data/com-gill-ECC.js"
+    }
+   ],
+   "SNG": [
+    {
+     "de": 1,
+     "ate": 8,
+     "arquivo": "data/com-gill-SNG.js"
+    }
+   ],
+   "ISA": [
+    {
+     "de": 1,
+     "ate": 40,
+     "arquivo": "data/com-gill-ISA-1.js"
+    },
+    {
+     "de": 41,
+     "ate": 66,
+     "arquivo": "data/com-gill-ISA-2.js"
+    }
+   ],
+   "JER": [
+    {
+     "de": 1,
+     "ate": 40,
+     "arquivo": "data/com-gill-JER-1.js"
+    },
+    {
+     "de": 41,
+     "ate": 52,
+     "arquivo": "data/com-gill-JER-2.js"
+    }
+   ],
+   "LAM": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-gill-LAM.js"
+    }
+   ],
+   "EZK": [
+    {
+     "de": 1,
+     "ate": 42,
+     "arquivo": "data/com-gill-EZK-1.js"
+    },
+    {
+     "de": 43,
+     "ate": 48,
+     "arquivo": "data/com-gill-EZK-2.js"
+    }
+   ],
+   "DAN": [
+    {
+     "de": 1,
+     "ate": 12,
+     "arquivo": "data/com-gill-DAN.js"
+    }
+   ],
+   "HOS": [
+    {
+     "de": 1,
+     "ate": 14,
+     "arquivo": "data/com-gill-HOS.js"
+    }
+   ],
+   "JOL": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-gill-JOL.js"
+    }
+   ],
+   "AMO": [
+    {
+     "de": 1,
+     "ate": 9,
+     "arquivo": "data/com-gill-AMO.js"
+    }
+   ],
+   "OBA": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-gill-OBA.js"
+    }
+   ],
+   "JON": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-gill-JON.js"
+    }
+   ],
+   "MIC": [
+    {
+     "de": 1,
+     "ate": 7,
+     "arquivo": "data/com-gill-MIC.js"
+    }
+   ],
+   "NAM": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-gill-NAM.js"
+    }
+   ],
+   "HAB": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-gill-HAB.js"
+    }
+   ],
+   "ZEP": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-gill-ZEP.js"
+    }
+   ],
+   "HAG": [
+    {
+     "de": 1,
+     "ate": 2,
+     "arquivo": "data/com-gill-HAG.js"
+    }
+   ],
+   "ZEC": [
+    {
+     "de": 1,
+     "ate": 14,
+     "arquivo": "data/com-gill-ZEC.js"
+    }
+   ],
+   "MAL": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-gill-MAL.js"
+    }
+   ],
+   "MAT": [
+    {
+     "de": 1,
+     "ate": 20,
+     "arquivo": "data/com-gill-MAT-1.js"
+    },
+    {
+     "de": 21,
+     "ate": 28,
+     "arquivo": "data/com-gill-MAT-2.js"
+    }
+   ],
+   "MRK": [
+    {
+     "de": 1,
+     "ate": 16,
+     "arquivo": "data/com-gill-MRK.js"
+    }
+   ],
+   "LUK": [
+    {
+     "de": 1,
+     "ate": 23,
+     "arquivo": "data/com-gill-LUK-1.js"
+    },
+    {
+     "de": 24,
+     "ate": 24,
+     "arquivo": "data/com-gill-LUK-2.js"
+    }
+   ],
+   "JHN": [
+    {
+     "de": 1,
+     "ate": 19,
+     "arquivo": "data/com-gill-JHN-1.js"
+    },
+    {
+     "de": 20,
+     "ate": 21,
+     "arquivo": "data/com-gill-JHN-2.js"
+    }
+   ],
+   "ACT": [
+    {
+     "de": 1,
+     "ate": 23,
+     "arquivo": "data/com-gill-ACT-1.js"
+    },
+    {
+     "de": 24,
+     "ate": 28,
+     "arquivo": "data/com-gill-ACT-2.js"
+    }
+   ],
+   "ROM": [
+    {
+     "de": 1,
+     "ate": 16,
+     "arquivo": "data/com-gill-ROM.js"
+    }
+   ],
+   "1CO": [
+    {
+     "de": 1,
+     "ate": 16,
+     "arquivo": "data/com-gill-1CO.js"
+    }
+   ],
+   "2CO": [
+    {
+     "de": 1,
+     "ate": 13,
+     "arquivo": "data/com-gill-2CO.js"
+    }
+   ],
+   "GAL": [
+    {
+     "de": 1,
+     "ate": 6,
+     "arquivo": "data/com-gill-GAL.js"
+    }
+   ],
+   "EPH": [
+    {
+     "de": 1,
+     "ate": 6,
+     "arquivo": "data/com-gill-EPH.js"
+    }
+   ],
+   "PHP": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-gill-PHP.js"
+    }
+   ],
+   "COL": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-gill-COL.js"
+    }
+   ],
+   "1TH": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-gill-1TH.js"
+    }
+   ],
+   "2TH": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-gill-2TH.js"
+    }
+   ],
+   "1TI": [
+    {
+     "de": 1,
+     "ate": 6,
+     "arquivo": "data/com-gill-1TI.js"
+    }
+   ],
+   "2TI": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-gill-2TI.js"
+    }
+   ],
+   "TIT": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-gill-TIT.js"
+    }
+   ],
+   "PHM": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-gill-PHM.js"
+    }
+   ],
+   "HEB": [
+    {
+     "de": 1,
+     "ate": 13,
+     "arquivo": "data/com-gill-HEB.js"
+    }
+   ],
+   "JAS": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-gill-JAS.js"
+    }
+   ],
+   "1PE": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-gill-1PE.js"
+    }
+   ],
+   "2PE": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-gill-2PE.js"
+    }
+   ],
+   "1JN": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-gill-1JN.js"
+    }
+   ],
+   "2JN": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-gill-2JN.js"
+    }
+   ],
+   "3JN": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-gill-3JN.js"
+    }
+   ],
+   "JUD": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-gill-JUD.js"
+    }
+   ],
+   "REV": [
+    {
+     "de": 1,
+     "ate": 22,
+     "arquivo": "data/com-gill-REV.js"
+    }
+   ]
+  },
+  "tamanho_mb": 46
  }
 ]);
+Biblia.registrarFichaIndiceProvas({
+ "arquivo": "data/indice-provas.js"
+});

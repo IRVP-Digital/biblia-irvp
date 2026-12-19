@@ -83,6 +83,16 @@
     return t.indexOf(" " + termo.valor + " ") !== -1;
   }
 
+  /** O texto preparado (ver prepararTexto) atende à consulta? Vale para versículos e para trechos de obras. */
+  function atende(t, consulta) {
+    var qualquer = consulta.modo === "qualquer";
+    var ok = qualquer
+      ? consulta.positivos.some(function (termo) { return contem(t, termo); })
+      : consulta.positivos.every(function (termo) { return contem(t, termo); });
+    if (ok && consulta.negativos.length) ok = !consulta.negativos.some(function (termo) { return contem(t, termo); });
+    return ok;
+  }
+
   /** Faz a busca. opcoes.livros = lista de códigos permitidos (vazio = Bíblia toda). */
   function buscar(indice, consulta, opcoes) {
     opcoes = opcoes || {};
@@ -94,19 +104,11 @@
     var resultados = [];
     var porLivro = {};
     if (!consulta.positivos.length) return { resultados: resultados, total: 0, porLivro: porLivro };
-    var qualquer = consulta.modo === "qualquer";
 
     for (var i = 0; i < indice.length; i++) {
       var item = indice[i];
       if (permitidos && !permitidos[item.livro]) continue;
-      var t = item.t;
-      var ok = qualquer
-        ? consulta.positivos.some(function (termo) { return contem(t, termo); })
-        : consulta.positivos.every(function (termo) { return contem(t, termo); });
-      if (ok && consulta.negativos.length) {
-        ok = !consulta.negativos.some(function (termo) { return contem(t, termo); });
-      }
-      if (ok) {
+      if (atende(item.t, consulta)) {
         resultados.push({ livro: item.livro, cap: item.cap, vers: item.vers });
         porLivro[item.livro] = (porLivro[item.livro] || 0) + 1;
       }
@@ -174,7 +176,52 @@
     }).join("");
   }
 
+  // ---- Busca nas obras (Calvino, confissões, Institutas): o texto vem em HTML pequeno e seguro
+  /** Trechos de texto puro de um HTML de obra: um por parágrafo, item de lista, título ou linha de tabela. */
+  function paragrafosDoHtml(html) {
+    return String(html || "")
+      .replace(/<button[^>]*class="prova"[^>]*>\d+<\/button>/g, "")      // número da nota de prova
+      .split(/<\/?(?:p|li|h[1-6]|tr|ul|ol|table|div|blockquote)\b[^>]*>|<br\s*\/?>/i)
+      .map(function (pedaco) {
+        return pedaco.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+          .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
+      })
+      .filter(function (t) { return t.length > 2; });
+  }
+
+  /** Procura a consulta nos trechos [{texto, ...}]. Devolve os que atendem (com o texto puro). Em lotes:
+      processa `lote` trechos e devolve o ponto onde parou, para quem chama dar um respiro ao navegador. */
+  function buscarTrechos(trechos, consulta, de, lote) {
+    var achados = [];
+    var fim = Math.min(trechos.length, de + (lote || 500));
+    for (var i = de; i < fim; i++) {
+      if (atende(prepararTexto(trechos[i].texto), consulta)) achados.push(trechos[i]);
+    }
+    return { achados: achados, proximo: fim, acabou: fim >= trechos.length };
+  }
+
+  /** Um pedaço do texto em volta da primeira palavra encontrada (texto puro; quem usa escapa e destaca). */
+  function recorte(texto, expressao, largura) {
+    largura = largura || 110;
+    if (texto.length <= largura * 2) return texto;
+    var inicio = 0;
+    if (expressao) {
+      expressao.lastIndex = 0;
+      var m = expressao.exec(texto);
+      if (m) inicio = Math.max(0, m.index - largura);
+    }
+    var fim = Math.min(texto.length, inicio + largura * 2);
+    var cortado = texto.slice(inicio, fim);
+    if (inicio > 0) cortado = "…" + cortado.replace(/^\S*\s/, "");
+    if (fim < texto.length) cortado = cortado.replace(/\s\S*$/, "") + "…";
+    return cortado;
+  }
+
   return {
+    atende: atende,
+    paragrafosDoHtml: paragrafosDoHtml,
+    buscarTrechos: buscarTrechos,
+    recorte: recorte,
     prepararTexto: prepararTexto,
     criarIndice: criarIndice,
     analisarConsulta: analisarConsulta,

@@ -1,7 +1,7 @@
 /* Registro das versões bíblicas e dos dicionários carregados.
    Os arquivos data/*.js chamam Biblia.registrarVersao(...), Biblia.registrarCatalogo(...),
    Biblia.registrarLexico(...), Biblia.registrarReferencias(...) (referências cruzadas, um arquivo por livro)
-   e Biblia.registrarComentario(...) (comentários, um ou mais arquivos por livro). Eles são carregados por <script>, o que permite abrir o
+   Biblia.registrarComentario(...) (comentários, um ou mais arquivos por livro) e Biblia.registrarIndiceProvas(...). Eles são carregados por <script>, o que permite abrir o
    app com dois cliques no index.html (sem servidor) e também como site/app instalado. */
 (function (raiz) {
   "use strict";
@@ -16,6 +16,8 @@
   var obrasCarregadas = {};
   var comentarios = [];   // fichas dos comentários bíblicos (Calvino), do data/catalogo.js
   var comentariosCarregados = {};   // "calvino|JHN|1" -> [[início "c.v", fim "c.v", html], ...]
+  var fichaIndiceProvas = null;
+  var indiceProvas = null;   // {obras, rotulos, cap}, ver ferramentas/obras_estudo.py
   var esperando = {};
 
   function avisarEspera(chave, dados) {
@@ -82,6 +84,22 @@
       var ficha = obras.filter(function (o) { return o.id === id; })[0];
       if (!ficha) return Promise.reject(new Error("Obra não encontrada: " + id));
       return carregarArquivo("obra:" + id, ficha.arquivo, ficha.nome);
+    },
+
+    registrarFichaIndiceProvas: function (ficha) { fichaIndiceProvas = ficha; },
+
+    /** Arquivo do índice inverso (para "guardar tudo para usar sem internet"), ou null. */
+    arquivoIndiceProvas: function () { return fichaIndiceProvas ? fichaIndiceProvas.arquivo : null; },
+
+    /** Índice inverso dos versículos de prova (data/indice-provas.js), carregado só quando alguém pede "Confissões". */
+    registrarIndiceProvas: function (dados) {
+      indiceProvas = dados;
+      avisarEspera("indice-provas", dados);
+    },
+
+    carregarIndiceProvas: function () {
+      if (indiceProvas) return Promise.resolve(indiceProvas);
+      return carregarArquivo("indice-provas", (fichaIndiceProvas && fichaIndiceProvas.arquivo) || "data/indice-provas.js", "o índice das confissões");
     },
 
     comentarios: comentarios,

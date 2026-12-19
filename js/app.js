@@ -13,7 +13,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.11.1" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.13.1" };
   var PADRAO = {
     versao: "blivre", comparar: "", tema: "creme", fonte: 19,
     notasRodape: true, letrasVermelhas: true, cantilacao: false, paragrafos: false, ultimo: "GEN.1",
@@ -21,6 +21,8 @@
     copiaNumeros: true, copiaParagrafo: false, copiaRefAntes: false, copiaAspas: false,
     // Strong: palavras clicáveis (nas versões com os números), números visíveis, dica já mostrada
     strong: true, strongNumeros: false, dicaStrong: false,
+    // Painel "Original": mostra cada palavra em bloco com transliteração e glosa (interlinear)
+    interlinear: false,
     // Lembrete de cópia de segurança das anotações (Ajustes > Anotações)
     lembreteCopia: true,
     // Cadernos de anotações: o último usado no editor e o filtro da lista em Anotações ("" = todos)
@@ -216,19 +218,14 @@
     var livro = Livros.porId((partes[0] || "").toUpperCase());
     if (!livro) return null;
     var cap = Math.min(Math.max(parseInt(partes[1], 10) || 1, 1), livro.capitulos);
-    var alvo = [];
-    if (partes[2]) {
-      var f = partes[2].split("-");
-      var ini = parseInt(f[0], 10), fim = parseInt(f[1] || f[0], 10);
-      if (ini > 0) for (var v = ini; v <= Math.max(ini, fim) && v < ini + 200; v++) alvo.push(v);
-    }
-    return { livro: livro.id, cap: cap, alvo: alvo };
+    var d = Refs.alvoDeHash(partes[2]);
+    return { livro: livro.id, cap: cap, alvo: d.alvo, fim: d.fim };
   }
 
-  function navegar(livro, cap, alvo, manterBusca) {
+  function navegar(livro, cap, alvo, manterBusca, fim) {
     if (!manterBusca) estado.expressaoBusca = null;
     var hash = "#/" + livro + "/" + cap;
-    if (alvo && alvo.length) hash += "/" + alvo[0] + (alvo.length > 1 ? "-" + alvo[alvo.length - 1] : "");
+    if (alvo && alvo.length) hash += "/" + Refs.alvoParaHash(alvo, fim);
     if (location.hash === hash) aoMudarEndereco();
     else location.hash = hash;
   }
@@ -245,6 +242,13 @@
     estado.alvo = destino.alvo;
     estado.selecao = [];
     desenhar();
+    if (destino.fim) {
+      // a tela mostra um capítulo por vez: avisa onde o intervalo termina, nunca em silêncio
+      var fimRef = Refs.formatar({ livro: destino.livro, cap: destino.fim.cap, vers: destino.fim.vers }, "curto");
+      aviso("O intervalo vai até " + fimRef + ", no capítulo seguinte. Aqui estão destacados os versículos de " +
+        destino.alvo[0] + " até o fim do capítulo.", 9000,
+        { rotulo: "Ir para " + fimRef, fazer: function () { navegar(destino.livro, destino.fim.cap, Refs.alvoDeHash("1-" + destino.fim.vers).alvo); } });
+    }
   }
 
   function capituloVizinho(passo) {
@@ -261,16 +265,9 @@
     if (!refs.length) return;
     var ref = refs[0];
     if (ref.erro) { aviso(ref.erro, 5000); return; }
-    var alvo = [];
-    if (ref.lista) {
-      ref.lista.forEach(function (f) { for (var v = f[0]; v <= f[1]; v++) alvo.push(v); });
-      alvo = [alvo[0], alvo[alvo.length - 1]].filter(function (v, i, a) { return a.indexOf(v) === i; });
-    } else if (ref.vers) {
-      alvo = [ref.vers];
-      if (ref.versFim && ref.capFim === undefined) alvo.push(ref.versFim);
-    }
+    var d = Refs.alvoDeReferencia(ref);
     if (refs.length > 1) aviso("Mostrando a primeira referência. As outras: " + refs.slice(1).map(function (r) { return r.erro ? "?" : Refs.formatar(r, "curto"); }).join("; "), 6000);
-    navegar(ref.livro, ref.cap, alvo);
+    navegar(ref.livro, ref.cap, d.alvo, false, d.fim);
     el.campoIr.value = "";   // com erro o texto fica, para corrigir; com sucesso, limpa
     el.campoIr.blur();
   }
@@ -552,12 +549,26 @@
       refSelecao("longo") + " (" + A.sigla + ")", opcoesCopia());
   }
 
+  /** Endereço que abre direto na passagem: base + #/LIVRO/CAP/VERS (o mesmo formato da barra de endereço). */
+  function enderecoDaPassagem(livro, cap, versiculos) {
+    var hash = "#/" + livro + "/" + cap;
+    if (versiculos && versiculos.length) hash += "/" + Refs.alvoParaHash(versiculos);
+    return location.origin + location.pathname + hash;
+  }
+
   function acaoSelecao(acao, cor) {
     if (!estado.selecao.length) return;
     var chaves = estado.selecao.map(function (v) { return Refs.chave(estado.livro, estado.cap, v); });
     if (acao === "copiar") {
       copiarTexto(textoParaCopiar()).then(function () { aviso("Copiado: " + refSelecao("curto")); limparSelecao(); },
         function () { aviso("Não consegui copiar automaticamente. Selecione o texto e use Ctrl+C."); });
+    } else if (acao === "link") {
+      var endereco = enderecoDaPassagem(estado.livro, estado.cap, estado.selecao);
+      copiarTexto(endereco).then(function () { aviso("Link copiado: " + refSelecao("curto")); limparSelecao(); },
+        function () { aviso("Não consegui copiar. O link é: " + endereco, 12000); });
+    } else if (acao === "projetar") {
+      abrirProjecao(estado.livro, estado.cap, estado.selecao);
+      limparSelecao();
     } else if (acao === "anotar") {
       abrirNota(chaves[0]);
     } else if (acao === "marcar") {
@@ -578,9 +589,140 @@
       painelReferencias(estado.livro, estado.cap, estado.selecao[0]);
     } else if (acao === "comentario") {
       painelComentario(estado.livro, estado.cap, estado.selecao[0]);
+    } else if (acao === "confissoes") {
+      painelConfissoes(estado.livro, estado.cap, estado.selecao.slice());
     } else if (acao === "limpar") {
       limparSelecao();
     }
+  }
+
+
+  // ------------------------------------------------------------------ projeção (telão do culto)
+  /** Tela cheia, fundo escuro, letra grande. Com mais de um versículo selecionado, anda só por eles;
+      com um só (ou nenhum), anda pelo capítulo e passa ao seguinte. Setas, espaço e clique avançam; Esc sai. */
+  var projecao = null;
+  var PROJECAO_TAMANHOS = [3, 3.6, 4.3, 5.2, 6.2, 7.4, 8.8, 10.5];   // % da menor dimensão da tela
+
+  function abrirProjecao(livro, cap, selecao) {
+    var A = versaoAtual();
+    if (!A) return;
+    var lista = selecao && selecao.length > 1 ? selecao.slice().sort(function (a, b) { return a - b; }) : null;
+    projecao = { livro: livro, cap: cap, vers: selecao && selecao.length ? Math.min.apply(null, selecao) : 1, lista: lista,
+      indice: 0, ultimoFoco: document.activeElement, tela: false };
+    var caixa = $("#projecao");
+    caixa.hidden = false;
+    document.body.classList.add("projetando");
+    if (caixa.requestFullscreen) {
+      caixa.requestFullscreen().then(function () { if (projecao) projecao.tela = true; }, function () { /* sem tela cheia: o painel já cobre a janela */ });
+    }
+    desenharProjecao();
+    caixa.focus({ preventScroll: true });
+  }
+
+  function fecharProjecao() {
+    if (!projecao) return;
+    var anterior = projecao.ultimoFoco, nav = { livro: projecao.livro, cap: projecao.cap, vers: projecao.vers };
+    projecao = null;
+    $("#projecao").hidden = true;
+    document.body.classList.remove("projetando");
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    if (nav.livro !== estado.livro || nav.cap !== estado.cap) navegar(nav.livro, nav.cap, [nav.vers]);
+    if (anterior && anterior.focus) anterior.focus({ preventScroll: true });
+  }
+
+  function projecaoPasso(passo) {
+    if (!projecao) return;
+    var p = projecao;
+    if (p.lista) {
+      var n = p.indice + passo;
+      if (n < 0 || n >= p.lista.length) {
+        $("#projecao-conta").textContent = passo > 0 ? "fim da passagem" : "início da passagem";
+        setTimeout(function () { if (projecao === p) $("#projecao-conta").textContent = (p.indice + 1) + " de " + p.lista.length; }, 1800);
+        return;
+      }
+      p.indice = n;
+      p.vers = p.lista[n];
+    } else {
+      var v = p.vers + passo, livro = Livros.porId(p.livro), A = versaoAtual();
+      var total = (A.livros[p.livro] && A.livros[p.livro].caps[p.cap - 1] || []).length || 1;
+      if (v < 1) {
+        var ant = capituloVizinho(-1);
+        if (!ant) return;
+        var AntA = A.livros[ant.livro];
+        p.livro = ant.livro; p.cap = ant.cap; p.vers = AntA ? AntA.caps[ant.cap - 1].length : 1;
+      } else if (v > total) {
+        var seg = capituloVizinho(1);
+        if (!seg) return;
+        p.livro = seg.livro; p.cap = seg.cap; p.vers = 1;
+      } else p.vers = v;
+      if (!livro) return;
+    }
+    desenharProjecao();
+  }
+
+  function desenharProjecao() {
+    var p = projecao, A = versaoAtual();
+    if (!p || !A) return;
+    var gerar = function () {
+      var texto = Texto.removerEtiquetas(textoExibido(A, p.livro, p.cap, p.vers) || "");
+      var chave = Refs.chave(p.livro, p.cap, p.vers);
+      var ponte = A.pontes && A.pontes[chave];
+      $("#projecao-ref").textContent = Refs.formatar({ livro: p.livro, cap: p.cap, vers: p.vers }, "longo") + " · " + A.sigla;
+      var corpo = $("#projecao-texto");
+      corpo.innerHTML = '<p lang="' + esc(A.idioma || "pt") + '"' + atributoDir(A) + '><span class="projecao-n">' + esc(ponte || String(p.vers)) + "</span> " +
+        (texto ? esc(texto) : '<span class="projecao-vazio">(este versículo não aparece nesta versão)</span>') + "</p>";
+      corpo.scrollTop = 0;
+      $("#projecao-conta").textContent = p.lista ? (p.indice + 1) + " de " + p.lista.length : "";
+      $("#projecao").style.setProperty("--proj-fonte", PROJECAO_TAMANHOS[tamanhoProjecao()] + "vmin");
+    };
+    Biblia.carregarVersao(A.id).then(gerar, gerar);
+  }
+
+  function tamanhoProjecao() {
+    var i = typeof prefs.projecaoTamanho === "number" ? prefs.projecaoTamanho : 4;
+    return Math.max(0, Math.min(PROJECAO_TAMANHOS.length - 1, i));
+  }
+
+  function projecaoLetra(passo) {
+    var i = Math.max(0, Math.min(PROJECAO_TAMANHOS.length - 1, tamanhoProjecao() + passo));
+    prefs.projecaoTamanho = i;
+    salvarPrefs();
+    $("#projecao").style.setProperty("--proj-fonte", PROJECAO_TAMANHOS[i] + "vmin");
+  }
+
+  /** Teclas da projeção. Devolve true se tratou a tecla. */
+  function teclaProjecao(e) {
+    if (!projecao) return false;
+    var k = e.key;
+    if (k === "Escape") fecharProjecao();
+    else if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === " " || k === "Enter") projecaoPasso(1);
+    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp" || k === "Backspace") projecaoPasso(-1);
+    else if (k === "+" || k === "=") projecaoLetra(1);
+    else if (k === "-" || k === "_") projecaoLetra(-1);
+    else return true;     // outras teclas não fazem nada por baixo da projeção (Tab continua andando pelos botões)
+    e.preventDefault();
+    return true;
+  }
+
+  function ligarProjecao() {
+    var caixa = $("#projecao");
+    caixa.addEventListener("click", function (e) {
+      var botao = e.target.closest("[data-proj]");
+      if (botao) {
+        var a = botao.getAttribute("data-proj");
+        if (a === "sair") fecharProjecao();
+        else if (a === "mais") projecaoLetra(1);
+        else if (a === "menos") projecaoLetra(-1);
+        else if (a === "voltar") projecaoPasso(-1);
+        else if (a === "avancar") projecaoPasso(1);
+        return;
+      }
+      // clique no texto: terço esquerdo volta, o resto avança
+      projecaoPasso(e.clientX < caixa.clientWidth / 3 ? -1 : 1);
+    });
+    document.addEventListener("fullscreenchange", function () {
+      if (projecao && projecao.tela && !document.fullscreenElement) fecharProjecao();
+    });
   }
 
   // ------------------------------------------------------------------ Strong: dicionário e original
@@ -778,7 +920,7 @@
     if (linha) lugares.push(linha);
     var o = estado.original;
     var mesmoVerso = estado.painel === "original" && o && (noPainel || (linha && o.livro === estado.livro && o.cap === estado.cap && o.vers === +linha.getAttribute("data-v")));
-    if (mesmoVerso) [].push.apply(lugares, el.painelCorpo.querySelectorAll(".verso-original, .verso-traducao"));
+    if (mesmoVerso) [].push.apply(lugares, el.painelCorpo.querySelectorAll(".verso-original, .interlinear, .verso-traducao"));
     if (noPainel && !mesmoVerso) lugares.push(noPainel);
     lugares.forEach(function (lugar) {
       lugar.querySelectorAll(".w[data-s]").forEach(function (w) {
@@ -814,6 +956,36 @@
       '<p class="dica">Passe o mouse sobre uma palavra (no celular, toque nela): a correspondente fica destacada na outra língua.</p>';
   }
 
+  /** Botões "Corrido / Interlinear" do painel Original. */
+  function seletorModoOriginal() {
+    function botao(valor, rotulo) {
+      var ativo = !!prefs.interlinear === (valor === "interlinear");
+      return '<button type="button" class="botao' + (ativo ? " ativo" : "") + '" data-original-modo="' + valor + '" aria-pressed="' + ativo + '">' + rotulo + "</button>";
+    }
+    return '<div class="seletor-obra" role="group" aria-label="Modo de exibição do original">' + botao("corrido", "Texto corrido") + botao("interlinear", "Interlinear") + "</div>";
+  }
+
+  /** Modo interlinear: cada palavra original num bloco (palavra, transliteração, glosa em português, Strong).
+      Hebraico da direita para a esquerda; os blocos quebram de linha no celular. */
+  function htmlInterlinear(O, texto, letra, lex) {
+    var blocos = Texto.palavrasOriginais(texto, letra).map(function (p) {
+      var principal = p.codigos.length ? p.codigos[0].slice(1) : "";
+      var e = principal && lex.verbetes ? lex.verbetes[principal] : null;
+      var glosa = Texto.glosaCurta(e, p.codigos[0]);
+      var translit = e ? e[1] : "";
+      var dados = p.codigos.length ? ' data-s="' + esc(p.codigos.join(" ")) + '"' : "";
+      var rotulo = p.palavra + (glosa ? ", " + glosa : "");
+      return (p.codigos.length ? '<button type="button" class="il-bloco w"' + dados + ' aria-label="' + esc(rotulo) + '">' : '<span class="il-bloco">') +
+        '<span class="il-orig" lang="' + esc(O.idioma) + '">' + p.palavra + (p.depois ? '<span class="il-pont">' + esc(p.depois) + "</span>" : "") + "</span>" +
+        '<span class="il-translit">' + esc(translit) + "</span>" +
+        '<span class="il-glosa">' + esc(glosa) + "</span>" +
+        '<span class="il-strong">' + esc(p.codigos.join(" ")) + "</span>" +
+        (p.codigos.length ? "</button>" : "</span>");
+    }).join("");
+    return '<div class="interlinear" lang="' + esc(O.idioma) + '"' + atributoDir(O) + ">" + blocos + "</div>" +
+      '<p class="dica">Glosa e transliteração do dicionário de Strong (tradução própria da IRVP, em revisão): mostram o sentido da palavra-base, não da forma exata no versículo.</p>';
+  }
+
   /** Mostra um versículo no texto original (TR no Novo Testamento, WLC no Antigo), com as
       palavras clicáveis. Serve para as versões sem números de Strong, como a Bíblia Livre. */
   function abrirOriginal(livro, cap, vers) {
@@ -822,7 +994,9 @@
     var ref = Refs.formatar({ livro: livro, cap: cap, vers: vers }, "curto");
     estado.voltarPainel = null;
     abrirPainel("original", "No original · " + ref, '<p class="dica">Carregando o texto original…</p>');
-    Biblia.carregarVersao(id).then(function (O) {
+    var lexico = prefs.interlinear ? Biblia.carregarLexico(LEXICO_DA_LETRA[letra]).catch(function () { return null; }) : Promise.resolve(null);
+    Promise.all([Biblia.carregarVersao(id), lexico]).then(function (r) {
+      var O = r[0], lex = r[1];
       if (estado.painel !== "original") return;
       var dados = O.livros[livro];
       var total = dados ? (dados.caps[cap - 1] || []).length : 0;
@@ -839,11 +1013,15 @@
       var vizinho = function (v, rotulo) {
         return v >= 1 && v <= total ? '<button type="button" class="botao" data-original="' + livro + "." + cap + "." + v + '">' + rotulo + "</button>" : "<span></span>";
       };
-      var html = '<p class="dica">Toque numa palavra para abrir o dicionário de Strong.</p>' +
+      var interlinear = !!(prefs.interlinear && texto && lex);
+      var html = seletorModoOriginal() +
+        '<p class="dica">Toque numa palavra para abrir o dicionário de Strong.</p>' +
+        (prefs.interlinear && !lex ? '<p class="aviso-fixo">Não foi possível carregar o dicionário para o interlinear (sem internet?). Mostrando o texto corrido.</p>' : "") +
         (tituloO ? '<p class="dica">Título do Salmo (no texto hebraico, é o versículo 1):</p><div class="verso-original titulo-original" lang="' + esc(O.idioma) + '"' + atributoDir(O) + ">" +
           htmlTitulo(O, livro, tituloO) + "</div>" : "") +
-        '<div class="verso-original" lang="' + esc(O.idioma) + '"' + atributoDir(O) + ">" +
-        (texto ? Texto.strongParaHtml(texto, letra, prefs.strongNumeros) : '<span class="vazio">' + vazio + "</span>") + "</div>" +
+        (interlinear ? htmlInterlinear(O, texto, letra, lex) :
+          '<div class="verso-original" lang="' + esc(O.idioma) + '"' + atributoDir(O) + ">" +
+          (texto ? Texto.strongParaHtml(texto, letra, prefs.strongNumeros) : '<span class="vazio">' + vazio + "</span>") + "</div>") +
         htmlTraducaoNoOriginal(O, livro, cap, vers, letra) +
         (numHeb ? '<p class="dica numero-hebraico">No texto hebraico, este é o versículo ' + esc(numHeb.split("+").join(" e ")) + ".</p>" : "") +
         '<div class="nav-original">' + vizinho(vers - 1, "‹ versículo " + (vers - 1)) + "<b>" + esc(O.sigla) + " · " + esc(ref) + "</b>" + vizinho(vers + 1, "versículo " + (vers + 1) + " ›") + "</div>" +
@@ -900,7 +1078,7 @@
   }
 
   /** Uma seção (capítulo ou pergunta), com anterior e seguinte em toda a obra. */
-  function abrirSecao(id, secaoId) {
+  function abrirSecao(id, secaoId, prova) {
     var ficha = fichaObra(id);
     if (!ficha) return;
     Biblia.carregarObra(id).then(function (obra) {
@@ -924,6 +1102,17 @@
         navegacao +
         '<p class="dica">Versículos de prova: toque no número. ' + esc(obra.licenca.nome) + '. <button type="button" class="link" data-sobre-ficha="licenca-obra-' + esc(id) + '">Licença e crédito</button></p>');
       el.painelCorpo.scrollTop = 0;
+      if (prova) {
+        // vindo de "Confissões": mostra a nota de prova que cita o versículo
+        var notas = el.painelCorpo.querySelectorAll(".texto-obra .prova");
+        for (var q = 0; q < notas.length; q++) {
+          if (notas[q].textContent.trim() === String(prova)) {
+            notas[q].classList.add("realce-prova");
+            notas[q].scrollIntoView({ block: "center" });
+            break;
+          }
+        }
+      }
     }, function (erro) {
       abrirPainel("estudo", ficha.nome_curto, '<p class="aviso-fixo">' + esc(erro.message) + "</p>");
     });
@@ -957,7 +1146,45 @@
     botao.setAttribute("aria-expanded", "true");
   }
 
-  // ------------------------------------------------------------------ comentário (Calvino)
+
+  // ------------------------------------------------------------------ onde as confissões usam o versículo
+  /** Painel "Confissões": do versículo (ou da seleção) para os pontos das obras que o citam como prova. */
+  function painelConfissoes(livro, cap, selecao) {
+    var versiculos = selecao && selecao.length ? selecao : [1];
+    var ini = Math.min.apply(null, versiculos), fim = Math.max.apply(null, versiculos);
+    var ref = Refs.formatar({ livro: livro, cap: cap, vers: ini, versFim: fim }, "curto");
+    var titulo = "Confissões · " + ref;
+    if (!Biblia.obras.length) { abrirPainel("confissoes", titulo, '<p class="aviso-fixo">As obras de estudo não estão neste aparelho.</p>'); return; }
+    abrirPainel("confissoes", titulo, '<p class="dica">Procurando nas confissões…</p>');
+    Biblia.carregarIndiceProvas().then(function (indice) {
+      if (estado.painel !== "confissoes") return;
+      var entradas = (indice.cap[livro + "." + cap] || []).filter(function (e) {
+        return versiculos.some(function (v) { return e[0] <= v && v <= e[1]; });
+      });
+      var porRotulo = {}, ordem = [];
+      entradas.forEach(function (e) {
+        var g = porRotulo[e[2]];
+        if (!g) { g = porRotulo[e[2]] = { r: e[2], nota: e[3], v1: e[0], v2: e[1], largo: e[1] - e[0] > 11 }; ordem.push(g); }
+        else if (e[1] - e[0] < g.v2 - g.v1) { g.nota = e[3]; g.v1 = e[0]; g.v2 = e[1]; g.largo = e[1] - e[0] > 11; }
+      });
+      ordem.sort(function (a, b) { return a.largo - b.largo || a.r - b.r; });
+      var itens = ordem.map(function (g) {
+        var rot = indice.rotulos[g.r];
+        var onde = g.v1 === g.v2 ? "v. " + g.v1 : "v. " + g.v1 + "-" + g.v2;
+        return '<li><button type="button" class="resultado" data-secao="' + esc(indice.obras[rot[0]].id + "|" + rot[1]) + '" data-prova="' + g.nota + '">' +
+          '<span class="ref">' + esc(rot[2]) + "</span> " + '<span class="txt">nota de prova ' + g.nota + " (" + esc(onde) + ")" + (g.largo ? " · trecho amplo" : "") + "</span></button></li>";
+      }).join("");
+      abrirPainel("confissoes", titulo,
+        '<p class="dica"><b>As confissões são apoio, não autoridade:</b> a Escritura é a autoridade final. Os textos estão em inglês, como foram publicados.</p>' +
+        (itens ? "<p>Estes pontos citam " + esc(ref) + " como prova. Toque para abrir no Estudo, já na nota:</p>" +
+          '<ol class="lista-resultados">' + itens + "</ol>"
+          : '<p class="aviso-fixo">Nenhuma das confissões e obras do app cita ' + esc(ref) + " como versículo de prova.</p>"));
+    }, function (erro) {
+      if (estado.painel === "confissoes") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + "</p>";
+    });
+  }
+
+  // ------------------------------------------------------------------ comentários (Calvino, Matthew Henry, Gill)
   /** "3.16" -> 3016 (para comparar posições no livro). */
   function posicaoCV(texto) { var p = texto.split("."); return +p[0] * 1000 + +p[1]; }
 
@@ -967,16 +1194,43 @@
     return Refs.formatar({ livro: livro, cap: +a[0], vers: +a[1], capFim: +b[0], versFim: +b[1] }, "curto");
   }
 
-  /** Painel com o comentário de Calvino sobre o versículo (ou o trecho que o inclui). */
+  /** Obra de comentário para o livro: a que a pessoa escolheu; senão Calvino, quando comenta o livro,
+      senão a seguinte na ordem do catálogo (Matthew Henry, depois Gill). */
+  function fichaDoComentario(livro) {
+    var lista = Biblia.comentarios;
+    var escolhida = lista.filter(function (c) { return c.id === estado.obraComentario; })[0];
+    if (escolhida) return escolhida;
+    return lista.filter(function (c) { return Biblia.partesComentario(c.id, livro).length; })[0] || lista[0];
+  }
+
+  /** Botões para trocar de obra no painel Comentário (Calvino / Matthew Henry / Gill). */
+  function seletorDeObra(ficha, livro) {
+    if (Biblia.comentarios.length < 2) return "";
+    return '<div class="seletor-obra" role="group" aria-label="Obra de comentário">' + Biblia.comentarios.map(function (c) {
+      var tem = Biblia.partesComentario(c.id, livro).length > 0;
+      return '<button type="button" class="botao' + (c.id === ficha.id ? " ativo" : "") + '" data-comentario-obra="' + esc(c.id) + '" aria-pressed="' + (c.id === ficha.id) + '"' +
+        (tem ? "" : ' title="' + esc(c.nome_curto) + ' não comenta este livro"') + ">" + esc(c.nome_curto) + (tem ? "" : " (não há)") + "</button>";
+    }).join("") + "</div>";
+  }
+
+  /** Aviso fixo das obras em inglês; o de Matthew Henry lembra que ele batizava crianças; o de Gill, o hipercalvinismo. */
+  function avisoDaObra(ficha) {
+    return '<p class="dica">Texto em inglês, como foi publicado.' +
+      (ficha.id === "henry" ? " Henry era presbiteriano e batizava crianças: leia como apoio, não como doutrina da igreja." : "") +
+      (ficha.id === "gill" ? " Gill, batista calvinista, é acusado de tender ao hipercalvinismo (reticente com o convite do Evangelho a todos): leia esse ponto com discernimento." : "") + "</p>";
+  }
+
+  /** Painel com o comentário sobre o versículo (ou o trecho que o inclui), na obra escolhida. */
   function painelComentario(livro, cap, vers) {
-    var ficha = Biblia.comentarios[0];
+    var ficha = fichaDoComentario(livro);
     var ref = Refs.formatar({ livro: livro, cap: cap, vers: vers }, "curto");
     if (!ficha) { abrirPainel("comentario", "Comentário", '<p class="aviso-fixo">Os comentários não estão neste aparelho.</p>'); return; }
+    estado.comentarioAlvo = { livro: livro, cap: cap, vers: vers };
     var titulo = ficha.nome_curto + " · " + ref;
     var partes = Biblia.partesComentario(ficha.id, livro);
     if (!partes.length) {
       var nome = Livros.porId(livro) ? Livros.porId(livro).nome : livro;
-      abrirPainel("comentario", titulo, '<p class="dica">' + esc(ficha.nome_curto) + " não deixou comentário sobre " + esc(nome) + ".</p>" + creditoComentario(ficha));
+      abrirPainel("comentario", titulo, seletorDeObra(ficha, livro) + '<p class="aviso-fixo">' + esc(ficha.nome_curto) + " não deixou comentário sobre " + esc(nome) + ".</p>" + creditoComentario(ficha));
       return;
     }
     // a parte que contém o capítulo (ou a última que começa antes dele)
@@ -989,7 +1243,27 @@
       faixas.forEach(function (fx, n) { if (posicaoCV(fx[0]) <= alvo) k = n; });
       var semProprio = k < 0 || posicaoCV(faixas[k][1]) < alvo;
       if (k < 0) k = 0;
-      mostrarFaixaComentario(ficha, livro, i, k, semProprio ? ref : null);
+      if (semProprio) { painelSemComentario(ficha, livro, partes, i, k, ref, titulo); return; }
+      mostrarFaixaComentario(ficha, livro, i, k, null, true);
+    }, function (erro) {
+      if (estado.painel === "comentario") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + "</p>";
+    });
+  }
+
+  /** Nenhum comentário cobre o versículo: diz isso com clareza. O trecho mais próximo só
+      aparece se a pessoa pedir, com aviso de que é de outro lugar (nunca como se fosse do versículo). */
+  function painelSemComentario(ficha, livro, partes, i, k, ref, titulo) {
+    var nome = Livros.porId(livro).nome;
+    var cobre = partes[0].de === partes[partes.length - 1].ate ? "o capítulo " + partes[0].de : "os capítulos " + partes[0].de + " a " + partes[partes.length - 1].ate;
+    Biblia.carregarParteComentario(ficha.id, livro, i).then(function (faixas) {
+      var proximo = rotuloFaixaComentario(livro, faixas[k]);
+      estado.comentario = { ficha: ficha, livro: livro, i: i, k: k };
+      abrirPainel("comentario", titulo, seletorDeObra(ficha, livro) +
+        '<p class="aviso-fixo">Comentário de ' + esc(ficha.nome_curto) + " não disponível nesta fonte para " + esc(ref) + ".</p>" +
+        '<p class="dica">Os comentários desta fonte cobrem, em ' + esc(nome) + ", " + esc(cobre) + ". " +
+        "Isso não quer dizer que o autor não tenha escrito sobre o texto: pode ser uma lacuna da edição digital que usamos.</p>" +
+        '<p class="linha-todos"><button type="button" class="botao" data-comentario-proximo="' + i + "," + k + "," + esc(ref) + '">Ver o trecho mais próximo (' + esc(proximo) + ")</button></p>" +
+        creditoComentario(ficha));
     }, function (erro) {
       if (estado.painel === "comentario") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + "</p>";
     });
@@ -1000,7 +1274,7 @@
   }
 
   /** Mostra a faixa k da parte i; k fora da parte passa para a parte vizinha. semProprioPara: referência sem comentário próprio. */
-  function mostrarFaixaComentario(ficha, livro, i, k, semProprioPara) {
+  function mostrarFaixaComentario(ficha, livro, i, k, semProprioPara, manterAlvo) {
     var partes = Biblia.partesComentario(ficha.id, livro);
     Biblia.carregarParteComentario(ficha.id, livro, i).then(function (faixas) {
       if (k < 0 && i > 0) {
@@ -1015,11 +1289,12 @@
       estado.comentario = { ficha: ficha, livro: livro, i: i, k: k };
       var a = fx[0].split("."), b = fx[1].split(".");
       var irTexto = livro + "." + a[0] + "." + a[1] + (a[0] === b[0] && a[1] !== b[1] ? "-" + b[1] : "");
-      var html = '<div class="nav-original">' +
+      if (!manterAlvo) estado.comentarioAlvo = { livro: livro, cap: +a[0], vers: +a[1] };   // ao trocar de obra, volta ao versículo pedido
+      var html = seletorDeObra(ficha, livro) + avisoDaObra(ficha) + '<div class="nav-original">' +
         (temAnterior ? '<button type="button" class="botao" data-comentario-passo="-1">‹ anterior</button>' : "<span></span>") +
         "<b>" + esc(rotulo) + "</b>" +
         (temSeguinte ? '<button type="button" class="botao" data-comentario-passo="1">seguinte ›</button>' : "<span></span>") + "</div>" +
-        (semProprioPara ? '<p class="aviso-fixo">' + esc(ficha.nome_curto) + " não tem comentário próprio para " + esc(semProprioPara) + ". Abaixo, o trecho mais próximo.</p>" : "") +
+        (semProprioPara ? '<p class="aviso-fixo">' + esc(ficha.nome_curto) + " não tem comentário próprio para " + esc(semProprioPara) + ". Este é apenas o trecho mais próximo, de outro lugar do livro; não é comentário sobre " + esc(semProprioPara) + ".</p>" : "") +
         '<p class="linha-todos"><button type="button" class="botao" data-ir="' + esc(irTexto) + '">Ler ' + esc(rotulo) + " no texto</button></p>" +
         '<div class="texto-obra texto-comentario" lang="' + esc(ficha.idioma || "en") + '">' + fx[2] + "</div>" +
         creditoComentario(ficha);
@@ -1259,7 +1534,19 @@
       opcao("todas", "Todas as palavras", ultima.modo) + opcao("qualquer", "Qualquer palavra", ultima.modo) + opcao("frase", "Frase exata", ultima.modo) +
       '</select></label><label>Onde <select id="busca-onde">' +
       opcao("toda", "Bíblia toda", ultima.onde) + opcao("AT", "Antigo Testamento", ultima.onde) + opcao("NT", "Novo Testamento", ultima.onde) + opcao("livro", "Só no livro atual", ultima.onde) +
-      '</select></label></div><button type="submit" class="botao-principal">Buscar</button>' +
+      '</select></label></div>' +
+      '<div class="linha-campos"><label>Procurar em <select id="busca-em">' +
+      opcao("versao", "Esta versão (" + esc(A ? A.sigla : "") + ")", ultima.em || "versao") + opcao("todas", "Todas as versões", ultima.em || "versao") +
+      opcao("obras", "Obras (confissões, Institutas, comentários)", ultima.em || "versao") + '</select></label></div>' +
+      '<fieldset id="busca-obras" class="busca-obras" hidden><legend>Obras</legend>' +
+      Biblia.obras.map(function (o) {
+        return '<label class="marca"><input type="checkbox" name="busca-obra" value="' + esc(o.id) + '" checked> ' + esc(o.nome_curto) + "</label>";
+      }).join("") +
+      Biblia.comentarios.map(function (c) {
+        return '<label class="marca"><input type="checkbox" name="busca-obra" value="com:' + esc(c.id) + '"> Comentários de ' + esc(c.nome_curto) + " <small>(muito grande: cerca de " + (c.tamanho_mb || 40) + " MB, carregados na hora)</small></label>";
+      }).join("") +
+      '<p class="dica">As obras estão em inglês: busque em inglês (ex.: <code>propitiation</code>).</p></fieldset>' +
+      '<button type="submit" class="botao-principal">Buscar</button>' +
       '<details class="ajuda"><summary>Dicas de busca</summary><ul>' +
       "<li>Acentos e maiúsculas não importam: <code>coracao</code> encontra “coração”.</li>" +
       "<li><code>\"pão da vida\"</code> (entre aspas) procura a frase exata.</li>" +
@@ -1271,22 +1558,39 @@
       function (corpo) {
         corpo.querySelector("#form-busca").addEventListener("submit", function (e) {
           e.preventDefault();
-          executarBusca(corpo.querySelector("#campo-busca").value, corpo.querySelector("#busca-modo").value, corpo.querySelector("#busca-onde").value);
+          executarBusca(corpo.querySelector("#campo-busca").value, corpo.querySelector("#busca-modo").value, corpo.querySelector("#busca-onde").value,
+            undefined, corpo.querySelector("#busca-em").value);
         });
-        if (estado.ultimaBusca && estado.ultimaBusca.texto) {
-          executarBusca(ultima.texto, ultima.modo, ultima.onde, estado.ultimaBusca.mostrando);
+        var emCampo = corpo.querySelector("#busca-em");
+        var atualizarEm = function () {
+          corpo.querySelector("#busca-obras").hidden = emCampo.value !== "obras";
+          corpo.querySelector("#busca-onde").disabled = emCampo.value === "obras";
+        };
+        emCampo.addEventListener("change", atualizarEm);
+        atualizarEm();
+        if (estado.ultimaBusca && estado.ultimaBusca.texto && (!ultima.em || ultima.em === "versao")) {
+          executarBusca(ultima.texto, ultima.modo, ultima.onde, estado.ultimaBusca.mostrando, ultima.em);
         }
       });
   }
 
-  function executarBusca(texto, modo, onde, mostrar) {
+  function executarBusca(texto, modo, onde, mostrar, em) {
     var saida = $("#resultado-busca");
     if (!saida) return;
+    em = em || "versao";
+    if (em === "todas" || em === "obras") {
+      var consultaGrupo = Busca.analisarConsulta(texto, modo);
+      if (!consultaGrupo.positivos.length) { saida.innerHTML = '<p class="dica">Digite pelo menos uma palavra.</p>'; return; }
+      estado.ultimaBusca = { texto: texto, modo: modo, onde: onde, mostrando: 100, em: em };
+      if (em === "todas") buscarTodasVersoes(saida, consultaGrupo, texto, onde);
+      else buscarNasObras(saida, consultaGrupo, texto);
+      return;
+    }
     var A = versaoAtual();
     // Número de Strong (G3056, H430): lista onde ele aparece na versão.
     var numeroStrong = /^\s*([GgHh])\s*0*(\d{1,5})\s*$/.exec(texto || "");
     if (numeroStrong) {
-      estado.ultimaBusca = { texto: texto, modo: modo, onde: onde, mostrando: 100 };
+      estado.ultimaBusca = { texto: texto, modo: modo, onde: onde, mostrando: 100, em: "versao" };
       buscarNumeroStrong(saida, numeroStrong[1].toUpperCase(), String(+numeroStrong[2]));
       return;
     }
@@ -1306,7 +1610,7 @@
     }
     var r = Busca.buscar(estado.indices[A.id], consulta, { livros: livros });
     var expressao = Busca.expressaoDestaque(consulta);
-    estado.ultimaBusca = { texto: texto, modo: modo, onde: onde, mostrando: mostrar || 100 };
+    estado.ultimaBusca = { texto: texto, modo: modo, onde: onde, mostrando: mostrar || 100, em: "versao" };
     var limite = estado.ultimaBusca.mostrando;
 
     if (!r.total) {
@@ -1330,7 +1634,173 @@
       (r.total > limite ? '<button type="button" class="botao" id="mais-resultados">Mostrar mais ' + Math.min(100, r.total - limite) + "</button>" : "");
     estado.expressaoBuscaPendente = expressao;
     var mais = $("#mais-resultados");
-    if (mais) mais.addEventListener("click", function () { executarBusca(texto, modo, onde, limite + 100); });
+    if (mais) mais.addEventListener("click", function () { executarBusca(texto, modo, onde, limite + 100, "versao"); });
+  }
+
+
+  // ---- Busca em todas as versões e nas obras (em lotes, sem travar o celular)
+  var LIMITE_GRUPO = 5;       // versículos mostrados de cada versão, antes de "ver mais"
+  var PASSO_MAIS = 20;
+
+  /** Dá um respiro ao navegador entre um lote e outro. */
+  function respiro() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
+
+  function avisoSemInternet() {
+    return navigator.onLine === false
+      ? '<p class="aviso-fixo">Sem internet: a busca usa só o que já está guardado neste aparelho. O que não estiver guardado é pulado e fica anotado abaixo.</p>' : "";
+  }
+
+  /** Busca a consulta em cada versão, uma de cada vez, e mostra os grupos à medida que ficam prontos. */
+  function buscarTodasVersoes(saida, consulta, texto, onde) {
+    var id = estado.buscaGrupo = (estado.buscaGrupo || 0) + 1;
+    var livros = [];
+    if (onde === "AT" || onde === "NT") livros = Livros.LIVROS.filter(function (l) { return l.testamento === onde; }).map(function (l) { return l.id; });
+    else if (onde === "livro") livros = [estado.livro];
+    var expressao = Busca.expressaoDestaque(consulta);
+    estado.expressaoBuscaPendente = expressao;
+    var grupos = [], semResultado = [], falhas = [];
+    var lista = Biblia.catalogo.slice();
+    var desenhar = function (feito, emAndamento) {
+      var corpo = grupos.map(function (g) {
+        var itens = g.r.resultados.slice(0, g.mostrando).map(function (x) {
+          var t = Busca.destacar(Texto.removerStrong(textoExibido(g.versao, x.livro, x.cap, x.vers)).replace(/<f>[^<]*<\/f>/g, ""), expressao);
+          return '<li class="item-com-botao"><button type="button" class="resultado" data-ir="' + x.livro + "." + x.cap + "." + x.vers + '" data-versao-busca="' + esc(g.versao.id) + '">' +
+            '<span class="ref">' + esc(Refs.formatar(x, "curto")) + "</span> " +
+            '<span class="txt" lang="' + esc(g.versao.idioma) + '"' + atributoDir(g.versao) + ">" + t + "</span></button></li>";
+        }).join("");
+        return '<section class="grupo-busca"><h3>' + esc(g.versao.sigla) + ' <small>' + g.r.total + " versículo" + (g.r.total > 1 ? "s" : "") + " · " + esc(g.versao.nome) + "</small></h3>" +
+          '<ol class="lista-resultados">' + itens + "</ol>" +
+          (g.r.total > g.mostrando ? '<button type="button" class="botao" data-mais-grupo="' + esc(g.versao.id) + '">Ver mais ' + Math.min(PASSO_MAIS, g.r.total - g.mostrando) + " em " + esc(g.versao.sigla) + "</button>" : "") + "</section>";
+      }).join("");
+      saida.innerHTML = avisoSemInternet() +
+        '<p class="resumo">' + (emAndamento ? "Buscando… " + feito + " de " + lista.length + " versões (" + esc(emAndamento) + ")" :
+          "Busca “" + esc(texto.trim()) + "” em " + lista.length + " versões: " + grupos.length + " com resultado") + "</p>" +
+        (emAndamento ? '<progress max="' + lista.length + '" value="' + feito + '"></progress>' : "") +
+        corpo +
+        (!emAndamento && semResultado.length ? '<p class="dica">Sem resultado em: ' + semResultado.map(esc).join(", ") + ".</p>" : "") +
+        (!emAndamento && falhas.length ? '<p class="aviso-fixo">Não foi possível buscar em: ' + falhas.map(esc).join(", ") + " (não guardada neste aparelho e sem internet?).</p>" : "") +
+        (!emAndamento && !grupos.length && !falhas.length ? '<p class="dica">Nenhum versículo encontrado em nenhuma versão. Lembre que cada tradução usa as suas palavras: tente outro termo.</p>' : "");
+      el.painelCorpo.querySelectorAll("[data-mais-grupo]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var g = grupos.filter(function (x) { return x.versao.id === b.getAttribute("data-mais-grupo"); })[0];
+          if (g) { g.mostrando += PASSO_MAIS; desenhar(lista.length, null); }
+        });
+      });
+    };
+    var passo = function (i) {
+      if (id !== estado.buscaGrupo || estado.painel !== "busca") return Promise.resolve();
+      if (i >= lista.length) { desenhar(i, null); return Promise.resolve(); }
+      var info = lista[i];
+      desenhar(i, info.sigla);
+      return Biblia.carregarVersao(info.id).then(function (versao) {
+        return respiro().then(function () {
+          if (id !== estado.buscaGrupo) return;
+          // só a versão em leitura guarda o índice; as outras são pesquisadas e descartadas (memória do celular)
+          var indice = estado.indices[versao.id] || Busca.criarIndice(versao);
+          if (versao.id === prefs.versao) estado.indices[versao.id] = indice;
+          var r = Busca.buscar(indice, consulta, { livros: livros });
+          if (r.total) grupos.push({ versao: versao, r: r, mostrando: LIMITE_GRUPO }); else semResultado.push(info.sigla);
+        });
+      }, function () { falhas.push(info.sigla); }).then(function () { return passo(i + 1); });
+    };
+    passo(0);
+  }
+
+  /** Obras de estudo: carrega cada uma sob demanda, separa em parágrafos e procura em lotes. */
+  function buscarNasObras(saida, consulta, texto) {
+    var id = estado.buscaGrupo = (estado.buscaGrupo || 0) + 1;
+    var marcadas = [].map.call(document.querySelectorAll('input[name="busca-obra"]:checked'), function (c) { return c.value; });
+    var expressao = Busca.expressaoDestaque(consulta);
+    var grupos = [], falhas = [], mensagem = "";
+    var desenhar = function (emAndamento) {
+      var corpo = grupos.map(function (g) {
+        var itens = g.achados.slice(0, g.mostrando).map(function (a) {
+          var rec = Busca.recorte(a.texto, expressao);
+          return '<li><button type="button" class="resultado" ' + a.atributos + '><span class="ref">' + esc(a.rotulo) + "</span> " +
+            '<span class="txt" lang="en">' + Busca.destacar(esc(rec), expressao) + "</span></button></li>";
+        }).join("");
+        return '<section class="grupo-busca"><h3>' + esc(g.nome) + " <small>" + g.achados.length + " trecho" + (g.achados.length > 1 ? "s" : "") + "</small></h3>" +
+          '<ol class="lista-resultados">' + itens + "</ol>" +
+          (g.achados.length > g.mostrando ? '<button type="button" class="botao" data-mais-obra="' + esc(g.chave) + '">Ver mais ' + Math.min(PASSO_MAIS, g.achados.length - g.mostrando) + "</button>" : "") + "</section>";
+      }).join("");
+      saida.innerHTML = avisoSemInternet() +
+        '<p class="resumo">' + (emAndamento ? "Buscando… " + esc(emAndamento) : "Busca “" + esc(texto.trim()) + "” nas obras: " + grupos.length + " com resultado") + "</p>" +
+        (emAndamento ? "<progress></progress>" : "") + corpo +
+        (!emAndamento && !grupos.length && !falhas.length ? '<p class="dica">Nenhum trecho encontrado nas obras escolhidas. Elas estão em inglês.</p>' : "") +
+        (falhas.length ? '<p class="aviso-fixo">Não foi possível carregar: ' + falhas.map(esc).join(", ") + " (sem internet?).</p>" : "") + mensagem;
+      el.painelCorpo.querySelectorAll("[data-mais-obra]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var g = grupos.filter(function (x) { return x.chave === b.getAttribute("data-mais-obra"); })[0];
+          if (g) { g.mostrando += PASSO_MAIS; desenhar(null); }
+        });
+      });
+    };
+    var ativo = function () { return id === estado.buscaGrupo && estado.painel === "busca"; };
+    /** Procura nos trechos em lotes de 400, desenhando o progresso. */
+    var procurar = function (trechos, grupo, nome) {
+      var de = 0;
+      var lote = function () {
+        if (!ativo()) return Promise.resolve();
+        var r = Busca.buscarTrechos(trechos, consulta, de, 400);
+        r.achados.forEach(function (a) { grupo.achados.push(a); });
+        de = r.proximo;
+        if (r.acabou) return Promise.resolve();
+        desenhar(nome + ": " + Math.round(100 * de / trechos.length) + "%");
+        return respiro().then(lote);
+      };
+      return lote();
+    };
+    var obraPorObra = function (n) {
+      if (!ativo()) return Promise.resolve();
+      if (n >= marcadas.length) { desenhar(null); return Promise.resolve(); }
+      var chave = marcadas[n];
+      if (chave.indexOf("com:") === 0) return comentarioPorComentario(chave.slice(4)).then(function () { return obraPorObra(n + 1); });
+      var ficha = fichaObra(chave);
+      desenhar("carregando " + (ficha ? ficha.nome_curto : chave) + "…");
+      return Biblia.carregarObra(chave).then(function (obra) {
+        var trechos = [];
+        obra.partes.forEach(function (pt) {
+          pt.secoes.forEach(function (sc) {
+            Busca.paragrafosDoHtml(sc.html).forEach(function (t) {
+              trechos.push({ texto: t, rotulo: sc.titulo, atributos: 'data-secao="' + esc(obra.id + "|" + sc.id) + '"' });
+            });
+          });
+        });
+        var grupo = { chave: chave, nome: obra.nome, achados: [], mostrando: LIMITE_GRUPO };
+        return procurar(trechos, grupo, obra.nome_curto).then(function () { if (grupo.achados.length) grupos.push(grupo); });
+      }, function () { falhas.push(ficha ? ficha.nome_curto : chave); }).then(function () { return obraPorObra(n + 1); });
+    };
+    /** Comentário: um arquivo por vez, para não segurar dezenas de MB na memória do aparelho. */
+    var comentarioPorComentario = function (comId) {
+      var ficha = Biblia.comentarios.filter(function (c) { return c.id === comId; })[0];
+      if (!ficha) return Promise.resolve();
+      var grupo = { chave: "com:" + comId, nome: "Comentários de " + ficha.nome_curto, achados: [], mostrando: LIMITE_GRUPO };
+      var livrosCom = Object.keys(ficha.livros);
+      var k = 0;
+      var proximo = function (i) {
+        if (!ativo()) return Promise.resolve();
+        if (k >= livrosCom.length) return Promise.resolve();
+        var livro = livrosCom[k];
+        var partes = ficha.livros[livro];
+        if (i >= partes.length) { k++; return proximo(0); }
+        desenhar(ficha.nome_curto + ": " + Livros.porId(livro).nome + " (livro " + (k + 1) + " de " + livrosCom.length + ")");
+        return Biblia.carregarParteComentario(ficha.id, livro, i).then(function (faixas) {
+          var trechos = [];
+          faixas.forEach(function (fx) {
+            var a = fx[0].split(".");
+            Busca.paragrafosDoHtml(fx[2]).forEach(function (t) {
+              trechos.push({ texto: t, rotulo: ficha.nome_curto + " · " + rotuloFaixaComentario(livro, fx),
+                atributos: 'data-comentario-ir="' + livro + "." + a[0] + "." + a[1] + '" data-comentario-de="' + esc(ficha.id) + '"' });
+            });
+          });
+          return procurar(trechos, grupo, ficha.nome_curto + " " + Livros.porId(livro).abrev);
+        }, function () { if (falhas.indexOf(ficha.nome_curto) === -1) falhas.push(ficha.nome_curto + " (" + Livros.porId(livro).abrev + ")"); })
+          .then(function () { return proximo(i + 1); });
+      };
+      return proximo(0).then(function () { if (grupo.achados.length) grupos.push(grupo); });
+    };
+    if (!marcadas.length) { saida.innerHTML = '<p class="dica">Marque pelo menos uma obra.</p>'; return; }
+    obraPorObra(0);
   }
 
   // ---- Notas pessoais (editor)
@@ -2170,6 +2640,7 @@
     var arquivos = Biblia.catalogo.map(function (v) { return v.arquivo; })
       .concat(Biblia.dicionarios.map(function (d) { return d.arquivo; }))
       .concat(Biblia.obras.map(function (o) { return o.arquivo; }))
+      .concat(Biblia.arquivoIndiceProvas() ? [Biblia.arquivoIndiceProvas()] : [])
       .concat(Biblia.fichaReferencias() ? Object.keys(Biblia.fichaReferencias().arquivos).map(function (l) { return Biblia.fichaReferencias().arquivos[l]; }) : []);
     var feitos = 0;
     botao.disabled = true;
@@ -2229,7 +2700,7 @@
         .join(" · ") + "</p></nav>";
     abrirPainel("sobre", "Sobre e licenças",
       '<p class="sobre-app"><img src="img/emblema-192.png" alt="" width="56" height="56"><span><b>' + esc(APP.nome) + "</b><br>" + esc(APP.igreja) + "<br><small>Versão " + esc(APP.versao) + " (em desenvolvimento)</small></span></p>" +
-      "<p>Aplicativo gratuito de leitura e estudo da Bíblia: leitura por capítulo, busca, comparação de versões, referências cruzadas, comentários de Calvino, confissões e catecismos com os versículos de prova, notas pessoais, listas de versículos, marcadores e destaques.</p>" +
+      "<p>Aplicativo gratuito de leitura e estudo da Bíblia: leitura por capítulo, busca, comparação de versões, referências cruzadas, comentários (Calvino, Matthew Henry e Gill), confissões e catecismos com os versículos de prova, notas pessoais, listas de versículos, marcadores e destaques.</p>" +
       indice +
       '<h3 id="sobre-privacidade">Sua privacidade</h3><p>As anotações, listas, marcadores e destaques ficam <b>somente neste aparelho</b>. O aplicativo não coleta dados pessoais e não usa contas.</p>' +
       '<h3 id="sobre-versoes">Versões bíblicas</h3><p>Usamos somente textos em domínio público ou com licença aberta, escolhidos pela IRVP segundo a tradição reformada: traduções literais, com os 66 livros do cânon protestante, e os textos originais em hebraico e grego.</p>' + versoes +
@@ -2253,7 +2724,7 @@
             '<p><b>Fonte:</b> <a href="' + esc(c.fonte_url) + '" target="_blank" rel="noopener">' + esc(c.fonte) + "</a></p></article>";
         }).join("") : "") +
       '<h3 id="sobre-atalhos">Atalhos de teclado</h3><ul><li><kbd>←</kbd> <kbd>→</kbd> capítulo anterior e seguinte</li><li><kbd>/</kbd> buscar</li><li><kbd>G</kbd> ir para uma passagem</li>' +
-      "<li><kbd>A</kbd> adicionar os versículos selecionados a uma lista</li><li><kbd>R</kbd> referências cruzadas do versículo selecionado</li><li><kbd>C</kbd> comentário de Calvino sobre o versículo selecionado</li><li><kbd>P</kbd> texto em parágrafos ou um versículo por linha</li><li><kbd>S</kbd> mostrar ou ocultar os números de Strong</li><li><kbd>Esc</kbd> fechar painel</li></ul>" +
+      "<li><kbd>A</kbd> adicionar os versículos selecionados a uma lista</li><li><kbd>R</kbd> referências cruzadas do versículo selecionado</li><li><kbd>C</kbd> comentário sobre o versículo selecionado</li><li><kbd>P</kbd> texto em parágrafos ou um versículo por linha</li><li><kbd>S</kbd> mostrar ou ocultar os números de Strong</li><li><kbd>Esc</kbd> fechar painel</li></ul>" +
       '<h3 id="sobre-app">Este aplicativo</h3><p>Feito para a ' + esc(APP.igreja) + ". Não usa bibliotecas, fontes de letra nem imagens de terceiros: o emblema é a marca oficial da IRVP, e as letras são as do próprio aparelho. " +
       "Os créditos das obras usadas estão nas fichas acima.</p>",
       function () { if (alvo) mostrarFicha(alvo); });
@@ -2334,9 +2805,25 @@
       var irFicha = alvo.closest("[data-ir-ficha]");
       if (irFicha) { mostrarFicha(irFicha.getAttribute("data-ir-ficha")); return; }
 
+      var irCom = alvo.closest("[data-comentario-ir]");
+      if (irCom) {
+        var pc = irCom.getAttribute("data-comentario-ir").split(".");
+        if (irCom.getAttribute("data-comentario-de")) estado.obraComentario = irCom.getAttribute("data-comentario-de");
+        painelComentario(pc[0], +pc[1], +pc[2]);
+        return;
+      }
       var ir = alvo.closest("[data-ir]");
       if (ir) {
         var p = ir.getAttribute("data-ir").split(".");
+        var versaoDoResultado = ir.getAttribute("data-versao-busca");
+        if (versaoDoResultado && versaoDoResultado !== prefs.versao && Biblia.infoVersao(versaoDoResultado)) {
+          // resultado de outra versão: passa a ler nela (a comparação, se igual, sai)
+          prefs.versao = versaoDoResultado;
+          if (prefs.comparar === prefs.versao) prefs.comparar = "";
+          salvarPrefs();
+          el.selVersao.value = prefs.versao;
+          el.selComparar.value = prefs.comparar;
+        }
         var deBusca = !!alvo.closest(".resultado-busca");
         if (deBusca) estado.expressaoBusca = estado.expressaoBuscaPendente || null;
         if (ehCelular() || ir.classList.contains("num")) fecharPainel();
@@ -2372,6 +2859,7 @@
       if (palavraOriginal && estado.original) {
         var o = estado.original;
         var palavraNo = palavraOriginal.classList.contains("sn") ? palavraOriginal.previousElementSibling : palavraOriginal;
+        var textoPalavra = palavraNo && palavraNo.classList.contains("il-bloco") ? palavraNo.querySelector(".il-orig").textContent : (palavraNo ? palavraNo.textContent : "");
         // No celular (sem mouse), o primeiro toque só destaca a correspondente; o segundo abre o dicionário.
         var temTraducao = !!el.painelCorpo.querySelector(".verso-traducao");
         if (temTraducao && !(window.matchMedia && window.matchMedia("(hover: hover)").matches) && !palavraNo.classList.contains("par")) {
@@ -2382,12 +2870,32 @@
         estado.voltarPainel = function () { abrirOriginal(o.livro, o.cap, o.vers); };
         abrirVerbete(palavraOriginal.getAttribute("data-s").split(" ")[0], {
           versao: daTraducao ? versaoAtual() : o.versao, livro: o.livro, cap: o.cap, vers: o.vers,
-          palavra: palavraNo ? palavraNo.textContent : "", codigos: palavraOriginal.getAttribute("data-s").split(" ")
+          palavra: textoPalavra, codigos: palavraOriginal.getAttribute("data-s").split(" ")
         });
         return;
       }
       var prova = alvo.closest(".prova");
       if (prova && estado.painel === "estudo") { alternarProvas(prova); return; }
+      var proxCom = alvo.closest("[data-comentario-proximo]");
+      if (proxCom && estado.comentario) {
+        var pp = proxCom.getAttribute("data-comentario-proximo").split(",");
+        mostrarFaixaComentario(estado.comentario.ficha, estado.comentario.livro, +pp[0], +pp[1], pp.slice(2).join(","));
+        return;
+      }
+      var modoOriginal = alvo.closest("[data-original-modo]");
+      if (modoOriginal && estado.original) {
+        prefs.interlinear = modoOriginal.getAttribute("data-original-modo") === "interlinear";
+        salvarPrefs();
+        abrirOriginal(estado.original.livro, estado.original.cap, estado.original.vers);
+        return;
+      }
+      var obraCom = alvo.closest("[data-comentario-obra]");
+      if (obraCom && estado.comentarioAlvo) {
+        var ca = estado.comentarioAlvo;
+        estado.obraComentario = obraCom.getAttribute("data-comentario-obra");
+        painelComentario(ca.livro, ca.cap, ca.vers);
+        return;
+      }
       var passoCom = alvo.closest("[data-comentario-passo]");
       if (passoCom && estado.comentario) {
         var ec = estado.comentario;
@@ -2397,7 +2905,7 @@
       var botaoSecao = alvo.closest("[data-secao]");
       if (botaoSecao) {
         var ps = botaoSecao.getAttribute("data-secao").split("|");
-        abrirSecao(ps[0], ps[1]);
+        abrirSecao(ps[0], ps[1], botaoSecao.getAttribute("data-prova"));
         return;
       }
       var botaoObra = alvo.closest("[data-obra]");
@@ -2468,7 +2976,9 @@
     el.roteiroLista.addEventListener("click", function () { if (prefs.roteiro) painelLista(prefs.roteiro.lista); });
     el.roteiroSair.addEventListener("click", function () { sairDoRoteiro(); aviso("Leitura em sequência encerrada. A lista continua em Anotações."); });
 
+    ligarProjecao();
     document.addEventListener("keydown", function (e) {
+      if (projecao) { if (teclaProjecao(e)) return; }
       var campo = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
       if (e.key === "Escape") {
         if (!el.escolherLista.hidden) fecharEscolha(true);
@@ -2486,9 +2996,17 @@
         if (estado.selecao.length) acaoSelecao("referencias");
         else aviso("Selecione um versículo e aperte R para ver as referências cruzadas.");
       }
+      else if (e.key === "f" || e.key === "F") {
+        if (estado.selecao.length) acaoSelecao("confissoes");
+        else aviso("Selecione um versículo e aperte F para ver onde as confissões o usam como prova.");
+      }
       else if (e.key === "c" || e.key === "C") {
         if (estado.selecao.length) acaoSelecao("comentario");
-        else aviso("Selecione um versículo e aperte C para ver o comentário de Calvino.");
+        else aviso("Selecione um versículo e aperte C para ver o comentário.");
+      }
+      else if (e.key === "t" || e.key === "T") {
+        if (estado.selecao.length) acaoSelecao("projetar");
+        else aviso("Selecione um versículo e aperte T para projetar a passagem no telão.");
       }
       else if (e.key === "a" || e.key === "A") {
         if (estado.selecao.length) acaoSelecao("lista");

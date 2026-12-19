@@ -121,6 +121,43 @@
     return faixas;
   }
 
+  /** Versículos de destaque de uma referência analisada. Devolve {alvo, fim}: `alvo` é a lista
+      de números no capítulo inicial; `fim` ({cap, vers}) só existe quando a referência passa
+      para outro capítulo ("Jo 3.35-4.2"): a tela mostra um capítulo por vez, então o alvo vai
+      do início até o fim do capítulo e `fim` diz onde o intervalo realmente acaba. */
+  function alvoDeReferencia(ref) {
+    var alvo = [], fim = null, v;
+    if (ref.lista) {
+      ref.lista.forEach(function (f) { for (v = f[0]; v <= f[1] && v < f[0] + 200; v++) alvo.push(v); });
+    } else if (ref.vers) {
+      if (ref.capFim !== undefined && ref.capFim !== ref.cap && ref.versFim) {
+        for (v = ref.vers; v < ref.vers + 200; v++) alvo.push(v);
+        fim = { cap: ref.capFim, vers: ref.versFim };
+      } else {
+        for (v = ref.vers; v <= (ref.versFim || ref.vers) && v < ref.vers + 200; v++) alvo.push(v);
+      }
+    }
+    return { alvo: alvo, fim: fim };
+  }
+
+  /** Parte do endereço (depois de #/LIVRO/CAP/): "16", "16-18", "16,18", "16-18,20" ou "35-4.2". */
+  function alvoParaHash(alvo, fim) {
+    if (!alvo || !alvo.length) return "";
+    if (fim) return alvo[0] + "-" + fim.cap + "." + fim.vers;
+    return agruparVersiculos(alvo).map(function (f) { return f[0] === f[1] ? String(f[0]) : f[0] + "-" + f[1]; }).join(",");
+  }
+
+  function alvoDeHash(texto) {
+    var t = String(texto || ""), m = t.match(/^(\d+)-(\d+)\.(\d+)$/);
+    if (m) return alvoDeReferencia({ vers: +m[1], cap: 0, capFim: +m[2], versFim: +m[3] });
+    var lista = [];
+    t.split(",").forEach(function (parte) {
+      var f = parte.split("-"), ini = parseInt(f[0], 10), fimV = parseInt(f[1] || f[0], 10);
+      if (ini > 0) for (var v = ini; v <= Math.max(ini, fimV) && v < ini + 200; v++) lista.push(v);
+    });
+    return { alvo: lista, fim: null };
+  }
+
   /** Chave única de um versículo, igual para todas as versões: "JHN.3.16". */
   function chave(livro, cap, vers) { return livro + "." + cap + "." + vers; }
 
@@ -134,6 +171,9 @@
     analisarVarias: analisarVarias,
     formatar: formatar,
     agruparVersiculos: agruparVersiculos,
+    alvoDeReferencia: alvoDeReferencia,
+    alvoParaHash: alvoParaHash,
+    alvoDeHash: alvoDeHash,
     chave: chave,
     deChave: deChave
   };
