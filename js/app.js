@@ -13,7 +13,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.11.0" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.11.1" };
   var PADRAO = {
     versao: "blivre", comparar: "", tema: "creme", fonte: 19,
     notasRodape: true, letrasVermelhas: true, cantilacao: false, paragrafos: false, ultimo: "GEN.1",
