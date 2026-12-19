@@ -388,7 +388,7 @@ Biblia.registrarObras([
   "licenca": {
    "nome": "Tradução própria da IRVP (2026), em revisão; original em domínio público",
    "url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Westminster",
-   "credito": "Tradução própria da IRVP (2026), em revisão; original: Padrões de Westminster (CrossWire Bible Society (módulo Westminster), texto de reformed.org), domínio público. Os botões de prova e a numeração são os do original. Não copia nenhuma tradução portuguesa existente.",
+   "credito": "Tradução própria da IRVP (2026), em revisão; original: Padrões de Westminster, domínio público. Texto digital: CrossWire Bible Society (módulo Westminster), texto de reformed.org. Os botões de prova e a numeração são os do original. Não copia nenhuma tradução portuguesa existente.",
    "evidencia": "Tradução feita pela IRVP diretamente do inglês de domínio público; ver traducoes/obras_pt/LEIA-ME.md. Licença do original: Arquivo westminster.conf do módulo (versão 1.0.1, 2020-06-20), baixado em 13/12/2026: \"DistributionLicense=Public Domain\"; \"TextSource=http://www.reformed.org/\"."
   },
   "original": "westminster",
@@ -423,7 +423,7 @@ Biblia.registrarObras([
   "licenca": {
    "nome": "Tradução própria da IRVP (2026), em revisão; original em domínio público",
    "url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=BaptistConfession1689",
-   "credito": "Tradução própria da IRVP (2026), em revisão; original: Confissão de Fé Batista de Londres (1689) (CrossWire Bible Society (módulo BaptistConfession1689), texto de reformed.org e apuritansmind.com), domínio público. Os botões de prova e a numeração são os do original. Não copia nenhuma tradução portuguesa existente.",
+   "credito": "Tradução própria da IRVP (2026), em revisão; original: Confissão de Fé Batista de Londres (1689), domínio público. Texto digital: CrossWire Bible Society (módulo BaptistConfession1689), texto de reformed.org e apuritansmind.com. Os botões de prova e a numeração são os do original. Não copia nenhuma tradução portuguesa existente.",
    "evidencia": "Tradução feita pela IRVP diretamente do inglês de domínio público; ver traducoes/obras_pt/LEIA-ME.md. Licença do original: Arquivo baptistconfession1689.conf do módulo (versão 1.0.2, 2020-06-20), baixado em 13/12/2026: \"DistributionLicense=Public Domain\"."
   },
   "original": "batista1689",

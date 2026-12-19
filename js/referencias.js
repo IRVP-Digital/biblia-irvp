@@ -166,7 +166,22 @@
     return { livro: p[0], cap: +p[1], vers: +p[2] };
   }
 
+  /** Estudos do Acervo da Palavra que tratam do capítulo. indice: { base, estudos: [{t, d, u, p: [[livro, cap, v1, v2], ...]}] }
+      (data/estudos-irvp.js). "alvo": versículos em destaque; o estudo que trata de algum deles vem primeiro e leva trataAlvo.
+      Devolve [{ titulo, data, url, faixas: [[v1, v2]], trataAlvo }]. */
+  function estudosDaPassagem(indice, livro, cap, alvo) {
+    var achados = [];
+    ((indice && indice.estudos) || []).forEach(function (e) {
+      var faixas = (e.p || []).filter(function (f) { return f[0] === livro && f[1] === cap; }).map(function (f) { return [f[2], f[3]]; });
+      if (!faixas.length) return;
+      var trata = (alvo || []).some(function (v) { return faixas.some(function (f) { return v >= f[0] && v <= f[1]; }); });
+      achados.push({ titulo: e.t, data: e.d, url: (indice.base || "") + e.u, faixas: faixas, trataAlvo: trata });
+    });
+    return achados.filter(function (x) { return x.trataAlvo; }).concat(achados.filter(function (x) { return !x.trataAlvo; }));
+  }
+
   return {
+    estudosDaPassagem: estudosDaPassagem,
     analisar: analisar,
     analisarVarias: analisarVarias,
     formatar: formatar,

@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.15.0" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.16.0" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     notasRodape: true, letrasVermelhas: true, cantilacao: false, paragrafos: false, ultimo: "GEN.1",
@@ -505,6 +505,7 @@
       (seguinte ? '<button type="button" data-ir="' + seguinte.livro + "." + seguinte.cap + '">' + esc(Livros.porId(seguinte.livro).abrev + " " + seguinte.cap) + " ›</button>" : "<span></span>") +
       "</nav>");
     el.leitura.innerHTML = partes.join("");
+    mostrarEstudosIrvp();
     el.capAnterior.disabled = !anterior;
     el.capSeguinte.disabled = !seguinte;
 
@@ -570,14 +571,16 @@
     atualizarSelecao();
   }
 
-  function refSelecao(estilo) {
-    var faixas = Refs.agruparVersiculos(estado.selecao);
+  function refDeVersos(livro, cap, versos, estilo) {
+    var faixas = Refs.agruparVersiculos(versos);
     if (!faixas.length) return "";
     if (faixas.length === 1) {
-      return Refs.formatar({ livro: estado.livro, cap: estado.cap, vers: faixas[0][0], versFim: faixas[0][1] }, estilo);
+      return Refs.formatar({ livro: livro, cap: cap, vers: faixas[0][0], versFim: faixas[0][1] }, estilo);
     }
-    return Refs.formatar({ livro: estado.livro, cap: estado.cap, lista: faixas }, estilo);
+    return Refs.formatar({ livro: livro, cap: cap, lista: faixas }, estilo);
   }
+
+  function refSelecao(estilo) { return refDeVersos(estado.livro, estado.cap, estado.selecao, estilo); }
 
   function atualizarSelecao() {
     var n = estado.selecao.length;
@@ -617,6 +620,139 @@
     return location.origin + location.pathname + hash;
   }
 
+  // ---- Estudos da IRVP sobre a passagem (Acervo da Palavra do site)
+  /** Depois de desenhar o capítulo: se algum estudo publicado no site trata dele, mostra a lista com o link. */
+  function mostrarEstudosIrvp() {
+    var livro = estado.livro, cap = estado.cap;
+    Biblia.carregarEstudosIrvp().then(function (dados) {
+      if (estado.livro !== livro || estado.cap !== cap) return;   // a pessoa já foi para outro capítulo
+      var antigo = document.getElementById("estudos-irvp");
+      if (antigo) antigo.remove();
+      var achados = Refs.estudosDaPassagem(dados, livro, cap, estado.alvo);
+      if (!achados.length) return;
+      var caixa = document.createElement("section");
+      caixa.id = "estudos-irvp";
+      caixa.className = "estudos-irvp";
+      caixa.setAttribute("aria-labelledby", "estudos-irvp-titulo");
+      caixa.innerHTML = '<h3 id="estudos-irvp-titulo">Estudos da IRVP sobre esta passagem</h3><ul>' + achados.map(function (x) {
+        var trechos = x.faixas.map(function (f) {
+          if (f[1] === 999) return f[0] === 1 ? Refs.formatar({ livro: livro, cap: cap }, "curto") : Refs.formatar({ livro: livro, cap: cap, vers: f[0] }, "curto") + " até o fim do capítulo";
+          return Refs.formatar({ livro: livro, cap: cap, vers: f[0], versFim: f[1] > f[0] ? f[1] : undefined }, "curto");
+        }).join("; ");
+        return '<li><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.titulo) + "</a><br><small>" +
+          (x.trataAlvo ? "Trata do trecho em destaque · " : "") + "Trata de " + esc(trechos) + (x.data ? " · " + esc(dataCurta(x.data + "T12:00:00")) : "") + "</small></li>";
+      }).join("") + '</ul><p class="dica">Acervo da Palavra, no site da igreja (abre em outra aba; precisa de internet).</p>';
+      var fim = el.leitura.querySelector(".fim-capitulo");
+      if (fim) el.leitura.insertBefore(caixa, fim); else el.leitura.appendChild(caixa);
+    }, function () { /* sem o índice, a leitura segue sem a lista */ });
+  }
+
+  // ---- Cartão de versículo: imagem (PNG) para as redes, com o emblema oficial da IRVP
+  var Cartao = window.BibliaCartao;
+  var imagemEmblema = null;
+  var escolhaCartao = { formato: "feed", estilo: "marinho" };   // vale até fechar o app
+
+  /** O emblema oficial (img/emblema-512.png, vem na instalação): carregado uma vez, desenhado sem alterar. */
+  function carregarEmblema() {
+    if (!imagemEmblema) {
+      imagemEmblema = new Promise(function (ok, falha) {
+        var img = new Image();
+        img.onload = function () { ok(img); };
+        img.onerror = function () { imagemEmblema = null; falha(new Error("emblema")); };
+        img.src = "img/emblema-512.png";
+      });
+    }
+    return imagemEmblema;
+  }
+
+  function podeCompartilharImagem() {
+    try {
+      return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }));
+    } catch (e) { return false; }
+  }
+
+  function painelCartao(livro, cap, versos) {
+    var A = versaoAtual();
+    if (!A || !versos.length) return;
+    var itens = itensCopia(A, livro, cap, versos).filter(function (x) { return x.texto; });
+    var texto = itens.length ? Texto.montarCopia(itens, "", { numeros: false, paragrafo: true, referenciaAntes: true }).replace(/^\n/, "") : "";
+    var ref = refDeVersos(livro, cap, versos, "longo") + " · " + A.sigla;
+    var credito = Cartao.creditoDaVersao(A);
+    var botoes = function (lista, chave, atual, rotulo) {
+      return '<div class="seletor-obra" role="group" aria-label="' + rotulo + '">' + lista.map(function (x) {
+        return '<button type="button" class="botao' + (x.id === atual ? " ativo" : "") + '" data-cartao-' + chave + '="' + x.id + '" aria-pressed="' + (x.id === atual) + '">' + esc(x.rotulo) + "</button>";
+      }).join("") + "</div>";
+    };
+    abrirPainel("cartao", "Cartão de versículo",
+      '<p class="dica">Imagem para as redes, com o texto da <b>' + esc(A.sigla) + '</b>, a referência e o emblema oficial da IRVP. ' +
+      "Você escolhe o formato e o estilo; nada é enviado para fora do aparelho.</p>" +
+      botoes([Cartao.FORMATOS.feed, Cartao.FORMATOS.story], "formato", escolhaCartao.formato, "Formato da imagem") +
+      botoes([Cartao.ESTILOS.marinho, Cartao.ESTILOS.creme, Cartao.ESTILOS.moldura], "estilo", escolhaCartao.estilo, "Estilo do cartão") +
+      '<p class="aviso-cartao" id="cartao-aviso" role="status" hidden></p>' +
+      '<div class="cartao-previa"><canvas id="cartao-canvas" width="1080" height="1080" role="img" aria-label="Pré-visualização do cartão: ' + esc(ref) + '"></canvas></div>' +
+      '<div class="linha-botoes"><button type="button" class="botao-principal" id="cartao-baixar">Baixar imagem (PNG)</button>' +
+      '<button type="button" class="botao" id="cartao-compartilhar" hidden>Compartilhar</button></div>' +
+      '<p class="dica">Crédito na imagem: ' + esc(credito) + "</p>",
+      function (corpo) {
+        var canvas = corpo.querySelector("#cartao-canvas");
+        var avisoCartao = corpo.querySelector("#cartao-aviso");
+        var baixar = corpo.querySelector("#cartao-baixar"), compartilhar = corpo.querySelector("#cartao-compartilhar");
+        var pronto = false;
+        compartilhar.hidden = !podeCompartilharImagem();
+        function desenhar() {
+          var f = Cartao.FORMATOS[escolhaCartao.formato];
+          canvas.width = f.larg;
+          canvas.height = f.alt;
+          canvas.setAttribute("data-formato", escolhaCartao.formato);
+          canvas.setAttribute("data-estilo", escolhaCartao.estilo);
+          pronto = false;
+          baixar.disabled = compartilhar.disabled = true;
+          var motivo = "";
+          if (!texto) motivo = "Este trecho não está na " + A.sigla + ".";
+          else if (texto.length > Cartao.LIMITE_CARACTERES) motivo = "Este trecho é grande demais para um cartão.";
+          var avisoLongo = " Selecione menos versículos (de preferência um a três) e tente de novo.";
+          carregarEmblema().then(function (logo) {
+            var r = motivo ? { ok: false, motivo: "vazio" } : Cartao.desenhar(canvas.getContext("2d"), {
+              formato: escolhaCartao.formato, estilo: escolhaCartao.estilo, texto: texto, ref: ref, credito: credito,
+              logo: logo, dir: A.direcao, lang: A.idioma
+            });
+            if (!r.ok && !motivo) motivo = "Este trecho é grande demais para um cartão com letra legível.";
+            avisoCartao.hidden = !motivo;
+            avisoCartao.textContent = motivo ? motivo + (texto ? avisoLongo : "") : "";
+            if (motivo) { var c = canvas.getContext("2d"); c.fillStyle = "#e5e0d3"; c.fillRect(0, 0, canvas.width, canvas.height); }
+            pronto = r.ok;
+            baixar.disabled = compartilhar.disabled = !r.ok;
+          }, function () { avisoCartao.hidden = false; avisoCartao.textContent = "Não consegui carregar o emblema da igreja. O cartão não é gerado sem ele."; });
+        }
+        function nomeArquivo() { return Cartao.nomeDoArquivo(ref, escolhaCartao.formato, escolhaCartao.estilo); }
+        function comPng(fazer) { canvas.toBlob(function (blob) { if (blob) fazer(blob); else aviso("Não consegui gerar a imagem.", 6000); }, "image/png"); }
+        corpo.addEventListener("click", function (e) {
+          var fm = e.target.closest("[data-cartao-formato]"), es = e.target.closest("[data-cartao-estilo]");
+          if (fm || es) {
+            if (fm) escolhaCartao.formato = fm.getAttribute("data-cartao-formato");
+            if (es) escolhaCartao.estilo = es.getAttribute("data-cartao-estilo");
+            corpo.querySelectorAll("[data-cartao-formato]").forEach(function (b) { var on = b.getAttribute("data-cartao-formato") === escolhaCartao.formato; b.classList.toggle("ativo", on); b.setAttribute("aria-pressed", String(on)); });
+            corpo.querySelectorAll("[data-cartao-estilo]").forEach(function (b) { var on = b.getAttribute("data-cartao-estilo") === escolhaCartao.estilo; b.classList.toggle("ativo", on); b.setAttribute("aria-pressed", String(on)); });
+            desenhar();
+          }
+        });
+        baixar.addEventListener("click", function () {
+          if (!pronto) return;
+          comPng(function (blob) { baixarArquivo(nomeArquivo(), blob, "image/png"); aviso("Imagem baixada: " + nomeArquivo(), 6000); });
+        });
+        compartilhar.addEventListener("click", function () {
+          if (!pronto) return;
+          comPng(function (blob) {
+            var arquivo = new File([blob], nomeArquivo(), { type: "image/png" });
+            navigator.share({ files: [arquivo], title: ref }).catch(function (erro) {
+              if (erro && erro.name !== "AbortError") aviso("Não consegui compartilhar. Use “Baixar imagem”.", 6000);
+            });
+          });
+        });
+        desenhar();
+      });
+  }
+
   function acaoSelecao(acao, cor) {
     if (!estado.selecao.length) return;
     var chaves = estado.selecao.map(function (v) { return Refs.chave(estado.livro, estado.cap, v); });
@@ -629,6 +765,9 @@
         function () { aviso("Não consegui copiar. O link é: " + endereco, 12000); });
     } else if (acao === "projetar") {
       abrirProjecao(estado.livro, estado.cap, estado.selecao);
+      limparSelecao();
+    } else if (acao === "cartao") {
+      painelCartao(estado.livro, estado.cap, estado.selecao.slice());
       limparSelecao();
     } else if (acao === "anotar") {
       abrirNota(chaves[0]);
@@ -1168,6 +1307,10 @@
   /** "Tradução própria da IRVP, em revisão" com o link para o original, quando a obra é uma tradução. */
   function seloDaTraducao(ficha, modo) {
     if (!ficha.original) return "";
+    if (modo === "lado") {
+      return '<p class="selo-traducao"><b>Duas colunas.</b> À esquerda, ' + esc(ficha.selo.charAt(0).toLowerCase() + ficha.selo.slice(1)) +
+        "; à direita, o original em inglês, domínio público.</p>";
+    }
     return '<p class="selo-traducao">' +
       (modo === "pt" ? "<b>" + esc(ficha.selo) + '.</b> <button type="button" class="link" data-modo-obra="en">Ver o original</button>'
         : "<b>Original em inglês.</b> A tradução em português é " + esc(ficha.selo.charAt(0).toLowerCase() + ficha.selo.slice(1)) +
@@ -1237,7 +1380,7 @@
       };
       var seletor = ficha.original
         ? '<div class="seletor-obra" role="group" aria-label="Idioma do texto">' + botaoModo("pt", "Português") + botaoModo("en", "Original (inglês)") +
-          botaoModo("lado", "Lado a lado", " so-computador") + "</div>" + seloDaTraducao(ficha, modo === "pt" ? "pt" : "en") : "";
+          botaoModo("lado", "Lado a lado", " so-computador") + "</div>" + seloDaTraducao(ficha, modo === "pt" ? "pt" : modo === "lado" ? "lado" : "en") : "";
       var colunaPt = '<h3 class="titulo-secao-obra" lang="pt">' + esc(aqui.secao.titulo) + "</h3>" +
         '<div class="texto-obra" lang="pt">' + aqui.secao.html + "</div>";
       var colunaEn = origem ? '<h3 class="titulo-secao-obra" lang="en">' + esc(origem.titulo) + "</h3>" +
@@ -2315,7 +2458,7 @@
         return '<li><button type="button" class="link nome-lista" data-abrir-lista="' + esc(l.id) + '">' + esc(l.nome) + "</button> <small>" + textoVersiculos(l.itens) + "</small></li>";
       }).join("") + "</ul>" : "") +
       '<form class="novo-caderno" id="form-nova-lista"><input type="text" id="nome-nova-lista" maxlength="' + TAMANHO_NOME_CADERNO + '" placeholder="Nova lista (ex.: Sermão de domingo)" aria-label="Nome da nova lista">' +
-      '<button type="submit" class="botao">Criar lista</button></form>';
+      '<button type="submit" class="botao">Criar lista</button></form>' + htmlListasProntas();
     // Índice no alto: leva direto a cada parte do painel.
     var indice = '<nav class="indice-sobre" aria-label="Nesta página"><p><b>Nesta página:</b> ' +
       [["anotacoes-notas", "Notas"], ["anotacoes-cadernos", "Cadernos"], ["anotacoes-listas", "Listas"], ["anotacoes-marcadores", "Marcadores"],
@@ -2587,7 +2730,7 @@
 
   /** Texto da lista para copiar ou baixar: versículos seguidos do mesmo capítulo vão juntos, cada trecho
       com a sua referência, do jeito escolhido em Ajustes > Cópia de versículos. */
-  function textoDaLista(itens, versao) {
+  function gruposDeChaves(itens) {
     var grupos = [];
     itens.forEach(function (chave) {
       var r = Refs.deChave(chave);
@@ -2595,6 +2738,18 @@
       if (ultimo && ultimo.livro === r.livro && ultimo.cap === r.cap && r.vers === ultimo.versos[ultimo.versos.length - 1] + 1) ultimo.versos.push(r.vers);
       else grupos.push({ livro: r.livro, cap: r.cap, versos: [r.vers] });
     });
+    return grupos;
+  }
+
+  /** "Jo 3.16-18; Rm 5.8": as referências de uma lista de chaves, versículos seguidos juntos. */
+  function referenciasDeChaves(itens, estilo) {
+    return gruposDeChaves(itens).map(function (g) {
+      return Refs.formatar({ livro: g.livro, cap: g.cap, vers: g.versos[0], versFim: g.versos[g.versos.length - 1] }, estilo || "curto");
+    }).join("; ");
+  }
+
+  function textoDaLista(itens, versao) {
+    var grupos = gruposDeChaves(itens);
     return grupos.map(function (g) {
       var ref = Refs.formatar({ livro: g.livro, cap: g.cap, vers: g.versos[0], versFim: g.versos[g.versos.length - 1] }, "longo");
       var versos = g.versos.map(function (v) { return versoComTexto(versao, g.livro, g.cap, v); })
@@ -2605,16 +2760,77 @@
     }).join("\n\n");
   }
 
-  /** Baixa a lista como arquivo de texto, com o crédito da versão. */
-  function baixarLista(id) {
+  /** A lista em Markdown, com o texto completo dos versículos na versão dada: título, uma seção por trecho
+      (versículos em citação, com o número em negrito) e o crédito da versão no fim. Serve para colar em
+      editores, imprimir ou mandar ao grupo. */
+  function markdownDaLista(nome, itens, versao) {
+    var partes = ["# " + nome, "", "*" + APP.nome + " · " + APP.igreja + " · " + dataCurta(new Date().toISOString()) + " · texto: " + versao.sigla + "*", ""];
+    gruposDeChaves(itens).forEach(function (g) {
+      var ref = Refs.formatar({ livro: g.livro, cap: g.cap, vers: g.versos[0], versFim: g.versos[g.versos.length - 1] }, "longo");
+      partes.push("## " + ref + " (" + versao.sigla + ")", "");
+      var versos = g.versos.map(function (v) { return versoComTexto(versao, g.livro, g.cap, v); })
+        .filter(function (v, i, todos) { return todos.indexOf(v) === i; });
+      var trechos = itensCopia(versao, g.livro, g.cap, versos).filter(function (x) { return x.texto; });
+      if (!trechos.length) partes.push("> *Não está na " + versao.sigla + ".*", "");
+      else {
+        trechos.forEach(function (x) { partes.push("> **" + (x.fim > x.inicio ? x.inicio + "-" + x.fim : x.inicio) + "** " + x.texto, ">"); });
+        partes.pop();
+        partes.push("");
+      }
+    });
+    partes.push("---", "", "Texto bíblico: " + versao.nome + " (" + versao.sigla + "). " + (versao.licenca && versao.licenca.credito ? versao.licenca.credito : ""), "");
+    return partes.join("\n");
+  }
+
+  function nomeArquivoLista(lista, extensao) {
+    return "lista-" + (Texto.normalizar(lista.nome).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "versiculos") + "-" + hojeLocal() + extensao;
+  }
+
+  /** "Listas prontas para EBD e PG": cada uma com os grupos, de onde vieram os versículos e um botão para importar. */
+  function htmlListasProntas() {
+    var prontas = window.BibliaListasProntas || [];
+    if (!prontas.length) return "";
+    return '<h4 id="anotacoes-listas-prontas">Listas prontas para EBD e PG</h4>' +
+      '<p class="dica">Os versículos vêm dos textos de prova da Confissão Batista de 1689 e do Breve Catecismo, que estão em “Estudo”. A Escritura é a autoridade; as confissões servem de apoio. Um toque cria a lista em “Minhas listas” (ou completa uma que já tenha o mesmo nome).</p>' +
+      '<ul class="listas-prontas">' + prontas.map(function (l) {
+        var total = l.grupos.reduce(function (n, g) { return n + g.versiculos.length; }, 0);
+        return '<li class="lista-pronta" data-lista-pronta="' + esc(l.id) + '"><p><b>' + esc(l.nome) + "</b> <small>" + textoVersiculos(total) + "</small></p>" +
+          '<p class="dica">' + esc(l.descricao) + "</p>" +
+          "<details><summary>Ver os grupos e de onde vieram</summary>" + l.grupos.map(function (g) {
+            return "<h4>" + esc(g.titulo) + '</h4><p class="fonte-grupo">Fonte: ' + esc(g.fontes.join("; ")) + '.</p><p class="refs-grupo">' + esc(referenciasDeChaves(g.versiculos)) + "</p>";
+          }).join("") + "</details>" +
+          '<button type="button" class="botao" data-importar-lista-pronta="' + esc(l.id) + '">Adicionar às minhas listas</button></li>';
+      }).join("") + "</ul>";
+  }
+
+  /** Cria a lista (ou completa a de mesmo nome) com os versículos da lista pronta e abre o resultado. */
+  function importarListaPronta(idPronta) {
+    var pronta = (window.BibliaListasProntas || []).filter(function (l) { return l.id === idPronta; })[0];
+    if (!pronta) return;
+    var chaves = [];
+    pronta.grupos.forEach(function (g) { g.versiculos.forEach(function (k) { if (chaves.indexOf(k) === -1) chaves.push(k); }); });
+    var existente = Arm.listarListas().filter(function (l) { return l.nome.toLocaleLowerCase("pt-BR") === pronta.nome.toLocaleLowerCase("pt-BR"); })[0];
+    var id, r;
+    try {
+      id = existente ? existente.id : Arm.criarLista(pronta.nome);
+      r = Arm.adicionarNaLista(id, chaves);
+    } catch (erro) { aviso(erro.message, 5000); return; }
+    painelLista(id);
+    aviso(mensagemAdicao(r, pronta.nome), 7000);
+  }
+
+  /** Baixa a lista como arquivo, com o texto dos versículos e o crédito da versão: .txt ou .md (Markdown). */
+  function baixarLista(id, formato) {
     var lista = Arm.obterLista(id);
     var A = versaoAtual();
-    var nome = "lista-" + (Texto.normalizar(lista.nome).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "versiculos") + "-" + hojeLocal() + ".txt";
+    var md = formato === "md";
+    var nome = nomeArquivoLista(lista, md ? ".md" : ".txt");
     baixarArquivo(nome,
-      "Lista de versículos: " + lista.nome + "\n" + APP.nome + " · " + APP.igreja + " · " + dataCurta(new Date().toISOString()) + "\n\n" +
-      textoDaLista(lista.itens, A) + "\n\n" +
-      "Texto bíblico: " + A.nome + " (" + A.sigla + "). " + (A.licenca && A.licenca.credito ? A.licenca.credito : "") + "\n",
-      "text/plain;charset=utf-8");
+      md ? markdownDaLista(lista.nome, lista.itens, A) :
+        "Lista de versículos: " + lista.nome + "\n" + APP.nome + " · " + APP.igreja + " · " + dataCurta(new Date().toISOString()) + "\n\n" +
+        textoDaLista(lista.itens, A) + "\n\n" +
+        "Texto bíblico: " + A.nome + " (" + A.sigla + "). " + (A.licenca && A.licenca.credito ? A.licenca.credito : "") + "\n",
+      md ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8");
     aviso("Arquivo baixado: " + nome, 6000);
   }
 
@@ -2652,7 +2868,9 @@
       (n ? '<div class="linha-botoes">' +
           '<button type="button" class="botao-principal" id="ler-lista">Ler em sequência</button>' +
           '<button type="button" class="botao" id="copiar-lista">Copiar tudo</button>' +
-          '<button type="button" class="botao" id="baixar-lista">Baixar texto</button>' +
+          '<button type="button" class="botao" id="baixar-lista" title="Arquivo .txt com o texto completo dos versículos">Baixar texto (.txt)</button>' +
+          '<button type="button" class="botao" id="copiar-lista-md" title="Copia a lista em Markdown, com o texto completo, para colar num editor">Copiar em Markdown</button>' +
+          '<button type="button" class="botao" id="baixar-lista-md" title="Arquivo .md com o texto completo dos versículos">Baixar (.md)</button>' +
           (n > 1 ? '<button type="button" class="botao" id="ordenar-lista">Ordem bíblica</button>' : "") +
         "</div>" +
         '<ol class="lista-resultados itens-lista" id="itens-lista">' + itens + "</ol>"
@@ -2678,7 +2896,13 @@
           copiarTexto(textoDaLista(Arm.obterLista(id).itens, versaoAtual())).then(function () { aviso("Lista copiada: " + textoVersiculos(n) + "."); },
             function () { aviso("Não consegui copiar automaticamente. Use “Baixar texto”.", 6000); });
         });
-        botao("#baixar-lista", function () { baixarLista(id); });
+        botao("#baixar-lista", function () { baixarLista(id, "txt"); });
+        botao("#baixar-lista-md", function () { baixarLista(id, "md"); });
+        botao("#copiar-lista-md", function () {
+          var l = Arm.obterLista(id);
+          copiarTexto(markdownDaLista(l.nome, l.itens, versaoAtual())).then(function () { aviso("Lista copiada em Markdown: " + textoVersiculos(n) + "."); },
+            function () { aviso("Não consegui copiar automaticamente. Use “Baixar (.md)”.", 6000); });
+        });
         botao("#ordenar-lista", function () {
           var mudou = Arm.ordenarLista(id, compararChaves);
           if (mudou) { atualizarRoteiro(); painelLista(id, { manterRolagem: true, foco: "#ordenar-lista" }); }
@@ -3327,6 +3551,8 @@
         if (conjunto) escolherLista(conjunto.chaves, conjunto.descricao);
         return;
       }
+      var importarPronta = alvo.closest("[data-importar-lista-pronta]");
+      if (importarPronta) { importarListaPronta(importarPronta.getAttribute("data-importar-lista-pronta")); return; }
       var abrirLista = alvo.closest("[data-abrir-lista]");
       if (abrirLista) { painelLista(abrirLista.getAttribute("data-abrir-lista")); return; }
       if (alvo.closest("[data-voltar-anotacoes]")) { painelAnotacoes(); mostrarFicha("anotacoes-listas"); return; }

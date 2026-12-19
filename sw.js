@@ -10,8 +10,8 @@
      ferramentas/gerar_dados.py quando os dados mudam; não edite à mão.
 
    A lista ARQUIVOS é conferida pelos testes (tests/test_app.py). */
-var VERSAO = "biblia-irvp-v0.15.0";
-var VERSAO_DADOS = "biblia-irvp-dados-16ad735e1f";
+var VERSAO = "biblia-irvp-v0.16.0";
+var VERSAO_DADOS = "biblia-irvp-dados-8d779b6c1b";
 var ARQUIVOS = [
   "./",
   "index.html",
@@ -24,11 +24,14 @@ var ARQUIVOS = [
   "js/planos-dados.js",
   "js/planos.js",
   "js/morfologia.js",
+  "js/cartao.js",
+  "js/listas-prontas.js",
   "js/armazenamento.js",
   "js/nucleo.js",
   "js/app.js",
   "data/catalogo.js",
   "data/blivre.js",
+  "data/estudos-irvp.js",
   "img/emblema-32.png",
   "img/emblema-192.png",
   "img/emblema-512.png"

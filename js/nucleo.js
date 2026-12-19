@@ -19,6 +19,7 @@
   var comentariosCarregados = {};   // "calvino|JHN|1" -> [[início "c.v", fim "c.v", html], ...]
   var fichaIndiceProvas = null;
   var indiceProvas = null;   // {obras, rotulos, cap}, ver ferramentas/obras_estudo.py
+  var estudosIrvp = null;   // índice dos estudos do site (ver ferramentas/gerar_estudos_irvp.py)
   var esperando = {};
 
   function avisarEspera(chave, dados) {
@@ -101,6 +102,17 @@
     carregarIndiceProvas: function () {
       if (indiceProvas) return Promise.resolve(indiceProvas);
       return carregarArquivo("indice-provas", (fichaIndiceProvas && fichaIndiceProvas.arquivo) || "data/indice-provas.js", "o índice das confissões");
+    },
+
+    /** Índice dos estudos do Acervo da Palavra (data/estudos-irvp.js, vem na instalação): { gerado, base, estudos: [{t, d, u, p}] }. */
+    registrarEstudosIrvp: function (dados) {
+      estudosIrvp = dados;
+      avisarEspera("estudos-irvp", dados);
+    },
+
+    carregarEstudosIrvp: function () {
+      if (estudosIrvp) return Promise.resolve(estudosIrvp);
+      return carregarArquivo("estudos-irvp", "data/estudos-irvp.js", "o índice dos estudos da IRVP");
     },
 
     comentarios: comentarios,
