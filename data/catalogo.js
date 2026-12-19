@@ -378,6 +378,66 @@ Biblia.registrarFichaReferencias({
 });
 Biblia.registrarObras([
  {
+  "id": "westminster-pt",
+  "nome": "Padrões de Westminster",
+  "nome_curto": "Westminster",
+  "idioma": "pt",
+  "descricao": "Confissão de Fé de Westminster (1646), Breve Catecismo e Catecismo Maior (1647), em português, com os versículos de prova: toque no número para ver os versículos na versão que o senhor está lendo. Tradução própria da IRVP (2026), em revisão; o original em inglês fica a um toque de distância.",
+  "fonte": "Tradução própria da IRVP (2026), em revisão, a partir de CrossWire Bible Society (módulo Westminster), texto de reformed.org",
+  "fonte_url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Westminster",
+  "licenca": {
+   "nome": "Tradução própria da IRVP (2026), em revisão; original em domínio público",
+   "url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Westminster",
+   "credito": "Tradução própria da IRVP (2026), em revisão; original: Padrões de Westminster (CrossWire Bible Society (módulo Westminster), texto de reformed.org), domínio público. Os botões de prova e a numeração são os do original. Não copia nenhuma tradução portuguesa existente.",
+   "evidencia": "Tradução feita pela IRVP diretamente do inglês de domínio público; ver traducoes/obras_pt/LEIA-ME.md. Licença do original: Arquivo westminster.conf do módulo (versão 1.0.1, 2020-06-20), baixado em 13/12/2026: \"DistributionLicense=Public Domain\"; \"TextSource=http://www.reformed.org/\"."
+  },
+  "original": "westminster",
+  "selo": "Tradução própria da IRVP, em revisão",
+  "arquivo": "data/obra-westminster-pt.js",
+  "partes": [
+   {
+    "id": "wcf",
+    "titulo": "Confissão de Fé de Westminster (1646)",
+    "secoes": 33
+   },
+   {
+    "id": "wsc",
+    "titulo": "Breve Catecismo de Westminster (1647)",
+    "secoes": 107
+   },
+   {
+    "id": "wlc",
+    "titulo": "Catecismo Maior de Westminster (1647)",
+    "secoes": 197
+   }
+  ]
+ },
+ {
+  "id": "batista1689-pt",
+  "nome": "Confissão de Fé Batista de Londres (1689)",
+  "nome_curto": "Confissão Batista 1689",
+  "idioma": "pt",
+  "descricao": "Segunda Confissão Batista de Londres (1689), em português, com os versículos de prova: toque no número para ver os versículos na versão que o senhor está lendo. Tradução própria da IRVP (2026), em revisão; o original em inglês fica a um toque de distância.",
+  "fonte": "Tradução própria da IRVP (2026), em revisão, a partir de CrossWire Bible Society (módulo BaptistConfession1689), texto de reformed.org e apuritansmind.com",
+  "fonte_url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=BaptistConfession1689",
+  "licenca": {
+   "nome": "Tradução própria da IRVP (2026), em revisão; original em domínio público",
+   "url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=BaptistConfession1689",
+   "credito": "Tradução própria da IRVP (2026), em revisão; original: Confissão de Fé Batista de Londres (1689) (CrossWire Bible Society (módulo BaptistConfession1689), texto de reformed.org e apuritansmind.com), domínio público. Os botões de prova e a numeração são os do original. Não copia nenhuma tradução portuguesa existente.",
+   "evidencia": "Tradução feita pela IRVP diretamente do inglês de domínio público; ver traducoes/obras_pt/LEIA-ME.md. Licença do original: Arquivo baptistconfession1689.conf do módulo (versão 1.0.2, 2020-06-20), baixado em 13/12/2026: \"DistributionLicense=Public Domain\"."
+  },
+  "original": "batista1689",
+  "selo": "Tradução própria da IRVP, em revisão",
+  "arquivo": "data/obra-batista1689-pt.js",
+  "partes": [
+   {
+    "id": "lbcf",
+    "titulo": "Confissão de Fé Batista de Londres (1689)",
+    "secoes": 35
+   }
+  ]
+ },
+ {
   "id": "westminster",
   "nome": "Padrões de Westminster",
   "nome_curto": "Westminster",
@@ -408,7 +468,8 @@ Biblia.registrarObras([
     "titulo": "Catecismo Maior de Westminster (1647)",
     "secoes": 197
    }
-  ]
+  ],
+  "traducao": "westminster-pt"
  },
  {
   "id": "batista1689",
@@ -431,7 +492,8 @@ Biblia.registrarObras([
     "titulo": "Confissão de Fé Batista de Londres (1689)",
     "secoes": 35
    }
-  ]
+  ],
+  "traducao": "batista1689-pt"
  },
  {
   "id": "institutas",
@@ -473,6 +535,34 @@ Biblia.registrarObras([
     "id": "livro4",
     "titulo": "Livro IV — Os meios exteriores: a Igreja",
     "secoes": 20
+   }
+  ]
+ },
+ {
+  "id": "batista1646",
+  "nome": "Primeira Confissão Batista de Londres (1646), com o Apêndice de Benjamin Cox",
+  "nome_curto": "Confissão Batista 1646",
+  "idioma": "en",
+  "descricao": "Primeira Confissão Batista de Londres (edição de 1646, \"corrigida e ampliada\") e o Apêndice de Benjamin Cox, em inglês, com os versículos de prova: toque no número para ver os versículos na versão que o senhor está lendo. Sem tradução ainda.",
+  "fonte": "CrossWire Bible Society (módulo BaptistConfession1646), texto de reformedreader.org, apuritansmind.com e do repositório timbze/first-london-baptist-confession-1646",
+  "fonte_url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=BaptistConfession1646",
+  "licenca": {
+   "nome": "Domínio público",
+   "url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=BaptistConfession1646",
+   "credito": "Primeira Confissão Batista de Londres (1646) e Apêndice de Benjamin Cox (1646). Domínio público. Texto digital: reformedreader.org e apuritansmind.com, módulo BaptistConfession1646 da CrossWire Bible Society. No app, os versículos de prova de cada seção aparecem como uma nota de prova; as correções do editor do módulo não foram guardadas.",
+   "evidencia": "Arquivo baptistconfession1646.conf do módulo (versão 1.1, 2021-07-23), baixado em 19/12/2026: \"DistributionLicense=Public Domain\"; \"TextSource=http://www.reformedreader.org/ccc/1646lbc.htm & https://www.apuritansmind.com/...\". Texto de 1646."
+  },
+  "arquivo": "data/obra-batista1646.js",
+  "partes": [
+   {
+    "id": "lbc46",
+    "titulo": "Primeira Confissão Batista de Londres (1646)",
+    "secoes": 54
+   },
+   {
+    "id": "lbc46ap",
+    "titulo": "Apêndice de Benjamin Cox (1646)",
+    "secoes": 23
    }
   ]
  }
@@ -885,7 +975,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 37
+  "tamanho_mb": 37,
+  "tamanho_bytes": 38894067
  },
  {
   "id": "henry",
@@ -1420,7 +1511,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 43
+  "tamanho_mb": 43,
+  "tamanho_bytes": 44735925
  },
  {
   "id": "gill",
@@ -1955,7 +2047,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 46
+  "tamanho_mb": 46,
+  "tamanho_bytes": 48712079
  }
 ]);
 Biblia.registrarFichaIndiceProvas({

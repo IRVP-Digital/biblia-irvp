@@ -10,8 +10,8 @@
      ferramentas/gerar_dados.py quando os dados mudam; não edite à mão.
 
    A lista ARQUIVOS é conferida pelos testes (tests/test_app.py). */
-var VERSAO = "biblia-irvp-v0.14.0";
-var VERSAO_DADOS = "biblia-irvp-dados-9fb1b829c0";
+var VERSAO = "biblia-irvp-v0.15.0";
+var VERSAO_DADOS = "biblia-irvp-dados-16ad735e1f";
 var ARQUIVOS = [
   "./",
   "index.html",

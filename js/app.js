@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.14.0" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.15.0" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     notasRodape: true, letrasVermelhas: true, cantilacao: false, paragrafos: false, ultimo: "GEN.1",
@@ -1138,28 +1138,47 @@
   }
 
   // ------------------------------------------------------------------ obras de estudo (confissões, catecismos)
-  /** Painel "Estudo": a lista das obras (Westminster, Confissão Batista de 1689...). */
+  /** Painel "Estudo": a lista das obras (Westminster, Confissão Batista de 1689...). As que têm tradução aparecem uma só vez, em português. */
   function painelEstudo() {
-    if (!Biblia.obras.length) { abrirPainel("estudo", "Estudo", '<p class="aviso-fixo">Nenhuma obra de estudo neste aparelho.</p>'); return; }
+    var lista = Biblia.obras.filter(function (o) { return !o.traducao || !fichaObra(o.traducao); });
+    if (!lista.length) { abrirPainel("estudo", "Estudo", '<p class="aviso-fixo">Nenhuma obra de estudo neste aparelho.</p>'); return; }
     var atual = prefs.estudo;
-    var itens = Biblia.obras.map(function (o) {
-      var continuar = atual && atual.obra === o.id && atual.titulo
+    var itens = lista.map(function (o) {
+      var continuar = atual && (atual.obra === o.id || atual.obra === o.original) && atual.titulo
         ? '<button type="button" class="link" data-secao="' + esc(o.id + "|" + atual.secao) + '">Continuar: ' + esc(atual.titulo) + "</button>" : "";
       return '<li class="ficha-obra"><button type="button" class="nome-obra" data-obra="' + esc(o.id) + '">' + esc(o.nome) + "</button>" +
+        (o.original ? '<p class="selo-traducao">' + esc(o.selo) + ".</p>" : "") +
         "<p>" + esc(o.descricao) + "</p>" +
         "<p class=\"dica\">" + o.partes.map(function (pt) { return esc(pt.titulo) + " (" + pt.secoes + ")"; }).join(" · ") + "</p>" + continuar + "</li>";
     }).join("");
     abrirPainel("estudo", "Estudo",
-      '<p class="dica">Padrões de fé da tradição reformada, com os versículos de prova: toque no número ao lado do texto para ver os versículos na versão que o senhor está lendo. Os textos estão em inglês, como foram publicados.</p>' +
+      '<p class="dica">Padrões de fé da tradição reformada, com os versículos de prova: toque no número ao lado do texto para ver os versículos na versão que o senhor está lendo. ' +
+      "Os textos em português são tradução própria da IRVP, em revisão; o original em inglês fica a um toque de distância. As confissões são apoio: a Escritura é a autoridade final.</p>" +
       '<ul class="lista-obras">' + itens + "</ul>");
   }
 
   function fichaObra(id) { return Biblia.obras.filter(function (o) { return o.id === id; })[0]; }
 
+  /** Se a obra tem tradução para o português, devolve a ficha da tradução (a que o Estudo abre por padrão). */
+  function fichaPadraoDaObra(id) {
+    var ficha = fichaObra(id);
+    return ficha && ficha.traducao && fichaObra(ficha.traducao) ? fichaObra(ficha.traducao) : ficha;
+  }
+
+  /** "Tradução própria da IRVP, em revisão" com o link para o original, quando a obra é uma tradução. */
+  function seloDaTraducao(ficha, modo) {
+    if (!ficha.original) return "";
+    return '<p class="selo-traducao">' +
+      (modo === "pt" ? "<b>" + esc(ficha.selo) + '.</b> <button type="button" class="link" data-modo-obra="en">Ver o original</button>'
+        : "<b>Original em inglês.</b> A tradução em português é " + esc(ficha.selo.charAt(0).toLowerCase() + ficha.selo.slice(1)) +
+          '. <button type="button" class="link" data-modo-obra="pt">Ver em português</button>') + "</p>";
+  }
+
   /** Índice de uma obra: as partes e as seções (capítulos ou perguntas). */
   function abrirObra(id) {
-    var ficha = fichaObra(id);
+    var ficha = fichaPadraoDaObra(id);
     if (!ficha) return;
+    id = ficha.id;
     abrirPainel("estudo", ficha.nome_curto, '<p class="dica">Carregando…</p>');
     Biblia.carregarObra(id).then(function (obra) {
       if (estado.painel !== "estudo") return;
@@ -1174,23 +1193,38 @@
       }).join("");
       abrirPainel("estudo", ficha.nome_curto,
         '<p><button type="button" class="link" data-voltar-estudo>‹ Todas as obras</button></p>' +
-        "<h3>" + esc(obra.nome) + "</h3>" + partes +
+        "<h3>" + esc(obra.nome) + "</h3>" + (ficha.original ? '<p class="selo-traducao"><b>' + esc(ficha.selo) + ".</b></p>" : "") + partes +
         '<p class="dica">' + esc(obra.licenca.credito) + ' <button type="button" class="link" data-sobre-ficha="licenca-obra-' + esc(id) + '">Licença</button></p>');
     }, function (erro) {
       if (estado.painel === "estudo") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + "</p>";
     });
   }
 
+  /** Modo de exibição das obras traduzidas: "pt" (padrão), "en" (original) ou "lado" (lado a lado, só no computador). */
+  function modoDaObra() {
+    var modo = estado.modoObra || "pt";
+    if (modo === "lado" && !window.matchMedia("(min-width: 900px)").matches) modo = "pt";
+    return modo;
+  }
+
   /** Uma seção (capítulo ou pergunta), com anterior e seguinte em toda a obra. */
   function abrirSecao(id, secaoId, prova) {
-    var ficha = fichaObra(id);
+    var ficha = fichaPadraoDaObra(id);
     if (!ficha) return;
-    Biblia.carregarObra(id).then(function (obra) {
+    id = ficha.id;
+    var modo = ficha.original ? modoDaObra() : "pt";
+    var carregar = [Biblia.carregarObra(id)];
+    if (ficha.original && modo !== "pt") carregar.push(Biblia.carregarObra(ficha.original));
+    Promise.all(carregar).then(function (obras) {
+      var obra = obras[0], original = obras[1];
       var todas = [];
       obra.partes.forEach(function (pt) { pt.secoes.forEach(function (sc) { todas.push({ parte: pt, secao: sc }); }); });
       var i = 0;
       for (var k = 0; k < todas.length; k++) if (todas[k].secao.id === secaoId) { i = k; break; }
       var aqui = todas[i];
+      var origem = null;      // a mesma seção no original (mesmo id)
+      if (original) original.partes.forEach(function (pt) { pt.secoes.forEach(function (sc) { if (sc.id === aqui.secao.id) origem = sc; }); });
+      estado.secaoObra = { obra: id, secao: aqui.secao.id, prova: null };
       prefs.estudo = { obra: id, secao: aqui.secao.id, titulo: aqui.secao.titulo };
       salvarPrefs();
       var vizinho = function (j, rotulo) {
@@ -1198,13 +1232,28 @@
       };
       var navegacao = '<div class="nav-original">' + vizinho(i - 1, "‹ Anterior") +
         '<button type="button" class="link" data-obra="' + esc(id) + '">Índice</button>' + vizinho(i + 1, "Seguinte ›") + "</div>";
+      var botaoModo = function (m, rotulo, extra) {
+        return '<button type="button" class="botao' + (modo === m ? " ativo" : "") + (extra || "") + '" data-modo-obra="' + m + '" aria-pressed="' + (modo === m) + '">' + rotulo + "</button>";
+      };
+      var seletor = ficha.original
+        ? '<div class="seletor-obra" role="group" aria-label="Idioma do texto">' + botaoModo("pt", "Português") + botaoModo("en", "Original (inglês)") +
+          botaoModo("lado", "Lado a lado", " so-computador") + "</div>" + seloDaTraducao(ficha, modo === "pt" ? "pt" : "en") : "";
+      var colunaPt = '<h3 class="titulo-secao-obra" lang="pt">' + esc(aqui.secao.titulo) + "</h3>" +
+        '<div class="texto-obra" lang="pt">' + aqui.secao.html + "</div>";
+      var colunaEn = origem ? '<h3 class="titulo-secao-obra" lang="en">' + esc(origem.titulo) + "</h3>" +
+        '<div class="texto-obra" lang="en">' + origem.html + "</div>" : "";
+      var texto;
+      if (modo === "en" && origem) texto = '<p class="dica">Original em inglês, domínio público, como foi publicado.</p>' + colunaEn;
+      else if (modo === "lado" && origem) texto = '<div class="obra-lado"><div class="coluna-obra">' + colunaPt + '</div><div class="coluna-obra">' + colunaEn + "</div></div>";
+      else texto = colunaPt;
+      var credito = ficha.original
+        ? "Tradução própria da IRVP (2026), em revisão; original em domínio público."
+        : esc(obra.licenca.nome) + ".";
       abrirPainel("estudo", ficha.nome_curto,
-        navegacao +
-        '<p class="dica parte-atual">' + esc(aqui.parte.titulo) + "</p>" +
-        '<h3 class="titulo-secao-obra" lang="' + esc(obra.idioma) + '">' + esc(aqui.secao.titulo) + "</h3>" +
-        '<div class="texto-obra" lang="' + esc(obra.idioma) + '">' + aqui.secao.html + "</div>" +
-        navegacao +
-        '<p class="dica">Versículos de prova: toque no número. ' + esc(obra.licenca.nome) + '. <button type="button" class="link" data-sobre-ficha="licenca-obra-' + esc(id) + '">Licença e crédito</button></p>');
+        seletor + navegacao +
+        '<p class="dica parte-atual">' + esc(aqui.parte.titulo) + "</p>" + texto + navegacao +
+        '<p class="dica">Versículos de prova: toque no número. ' + credito + ' <button type="button" class="link" data-sobre-ficha="licenca-obra-' + esc(id) + '">Licença e crédito</button></p>');
+      el.painel.classList.toggle("largo", modo === "lado" && !!origem);
       el.painelCorpo.scrollTop = 0;
       if (prova) {
         // vindo de "Confissões": mostra a nota de prova que cita o versículo
@@ -1279,7 +1328,7 @@
           '<span class="ref">' + esc(rot[2]) + "</span> " + '<span class="txt">nota de prova ' + g.nota + " (" + esc(onde) + ")" + (g.largo ? " · trecho amplo" : "") + "</span></button></li>";
       }).join("");
       abrirPainel("confissoes", titulo,
-        '<p class="dica"><b>As confissões são apoio, não autoridade:</b> a Escritura é a autoridade final. Os textos estão em inglês, como foram publicados.</p>' +
+        '<p class="dica"><b>As confissões são apoio, não autoridade:</b> a Escritura é a autoridade final. Os textos em português são tradução própria da IRVP, em revisão; no Estudo o original em inglês está a um toque de distância.</p>' +
         (itens ? "<p>Estes pontos citam " + esc(ref) + " como prova. Toque para abrir no Estudo, já na nota:</p>" +
           '<ol class="lista-resultados">' + itens + "</ol>"
           : '<p class="aviso-fixo">Nenhuma das confissões e obras do app cita ' + esc(ref) + " como versículo de prova.</p>"));
@@ -1567,6 +1616,7 @@
   function abrirPainel(nome, titulo, html, aoMontar) {
     var outro = estado.painel !== nome;
     estado.painel = nome;
+    el.painel.classList.remove("largo");      // só o Estudo "lado a lado" alarga o painel
     estado.conjuntos = {};
     el.painelTitulo.textContent = titulo;
     el.painelCorpo.innerHTML = html;
@@ -1837,13 +1887,14 @@
       opcao("versao", "Esta versão (" + esc(A ? A.sigla : "") + ")", ultima.em || "versao") + opcao("todas", "Todas as versões", ultima.em || "versao") +
       opcao("obras", "Obras (confissões, Institutas, comentários)", ultima.em || "versao") + '</select></label></div>' +
       '<fieldset id="busca-obras" class="busca-obras" hidden><legend>Obras</legend>' +
-      Biblia.obras.map(function (o) {
-        return '<label class="marca"><input type="checkbox" name="busca-obra" value="' + esc(o.id) + '" checked> ' + esc(o.nome_curto) + "</label>";
+      Biblia.obras.filter(function (o) { return !o.traducao || !fichaObra(o.traducao); }).map(function (o) {
+        return '<label class="marca"><input type="checkbox" name="busca-obra" value="' + esc(o.id) + '" checked> ' + esc(o.nome_curto) +
+          (o.original ? " <small>(português e original em inglês)</small>" : "") + "</label>";
       }).join("") +
       Biblia.comentarios.map(function (c) {
         return '<label class="marca"><input type="checkbox" name="busca-obra" value="com:' + esc(c.id) + '"> Comentários de ' + esc(c.nome_curto) + " <small>(muito grande: cerca de " + (c.tamanho_mb || 40) + " MB, carregados na hora)</small></label>";
       }).join("") +
-      '<p class="dica">As obras estão em inglês: busque em inglês (ex.: <code>propitiation</code>).</p></fieldset>' +
+      '<p class="dica">As confissões e catecismos estão em português (tradução própria da IRVP, em revisão) e a busca também olha o original em inglês; as outras obras estão só em inglês (ex.: <code>propitiation</code>).</p></fieldset>' +
       '<button type="submit" class="botao-principal">Buscar</button>' +
       '<details class="ajuda"><summary>Dicas de busca</summary><ul>' +
       "<li>Acentos e maiúsculas não importam: <code>coracao</code> encontra “coração”.</li>" +
@@ -2004,6 +2055,11 @@
   function buscarNasObras(saida, consulta, texto) {
     var id = estado.buscaGrupo = (estado.buscaGrupo || 0) + 1;
     var marcadas = [].map.call(document.querySelectorAll('input[name="busca-obra"]:checked'), function (c) { return c.value; });
+    // obra traduzida: busca no português e, em seguida, no original em inglês
+    marcadas = marcadas.reduce(function (lista, chave) {
+      var f = fichaObra(chave);
+      return lista.concat(f && f.original ? [chave, f.original] : [chave]);
+    }, []);
     var expressao = Busca.expressaoDestaque(consulta);
     var grupos = [], falhas = [], mensagem = "";
     var desenhar = function (emAndamento) {
@@ -2020,7 +2076,7 @@
       saida.innerHTML = avisoSemInternet() +
         '<p class="resumo">' + (emAndamento ? "Buscando… " + esc(emAndamento) : "Busca “" + esc(texto.trim()) + "” nas obras: " + grupos.length + " com resultado") + "</p>" +
         (emAndamento ? "<progress></progress>" : "") + corpo +
-        (!emAndamento && !grupos.length && !falhas.length ? '<p class="dica">Nenhum trecho encontrado nas obras escolhidas. Elas estão em inglês.</p>' : "") +
+        (!emAndamento && !grupos.length && !falhas.length ? '<p class="dica">Nenhum trecho encontrado nas obras escolhidas.</p>' : "") +
         (falhas.length ? '<p class="aviso-fixo">Não foi possível carregar: ' + falhas.map(esc).join(", ") + " (sem internet?).</p>" : "") + mensagem;
       el.painelCorpo.querySelectorAll("[data-mais-obra]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -2056,11 +2112,11 @@
         obra.partes.forEach(function (pt) {
           pt.secoes.forEach(function (sc) {
             Busca.paragrafosDoHtml(sc.html).forEach(function (t) {
-              trechos.push({ texto: t, rotulo: sc.titulo, atributos: 'data-secao="' + esc(obra.id + "|" + sc.id) + '"' });
+              trechos.push({ texto: t, rotulo: sc.titulo, atributos: 'data-secao="' + esc(obra.id + "|" + sc.id) + '"' + (ficha && (ficha.original || ficha.traducao) ? ' data-modo-obra-ir="' + (ficha.original ? "pt" : "en") + '"' : "") });
             });
           });
         });
-        var grupo = { chave: chave, nome: obra.nome, achados: [], mostrando: LIMITE_GRUPO };
+        var grupo = { chave: chave, nome: obra.nome + (ficha && ficha.traducao ? " (original em inglês)" : ""), achados: [], mostrando: LIMITE_GRUPO };
         return procurar(trechos, grupo, obra.nome_curto).then(function () { if (grupo.achados.length) grupos.push(grupo); });
       }, function () { falhas.push(ficha ? ficha.nome_curto : chave); }).then(function () { return obraPorObra(n + 1); });
     };
@@ -2917,7 +2973,17 @@
       (estado.instalar ? '<button type="button" class="botao-principal" id="instalar">Instalar o app</button>'
         : '<p class="dica">No celular, abra o menu do navegador e escolha “Adicionar à tela inicial” ou “Instalar app”. Depois de instalado, funciona sem internet.</p>') +
       '<p class="dica" id="estado-offline"></p>' +
-      '<button type="button" class="botao" id="guardar-todas" hidden>Guardar todas as versões para usar sem internet</button>';
+      '<button type="button" class="botao" id="guardar-todas" hidden>Guardar todas as versões para usar sem internet</button>' +
+      '<div id="guardar-comentarios" hidden><h3>Comentários sem internet</h3>' +
+      '<p class="dica">Os comentários são grandes e <b>nada é baixado sozinho</b>: guarde só o que o senhor quiser ler sem internet (use Wi-Fi). ' +
+      "Quando o app for atualizado com dados novos, o aparelho pode pedir para guardar de novo.</p>" +
+      Biblia.comentarios.map(function (c) {
+        return '<div class="guardar-com" data-com="' + esc(c.id) + '"><p><b>' + esc(c.nome_curto) + "</b> <small>(" + tamanhoLegivel(c.tamanho_bytes) + ')</small> ' +
+          '<span class="estado-com" role="status"></span></p>' +
+          '<progress class="progresso-com" max="1" value="0" hidden aria-label="Progresso de ' + esc(c.nome_curto) + '"></progress>' +
+          '<div class="linha-botoes"><button type="button" class="botao" data-guardar-com="' + esc(c.id) + '">Guardar ' + esc(c.nome_curto) + " (" + tamanhoLegivel(c.tamanho_bytes) + ")</button>" +
+          '<button type="button" class="botao" data-remover-com="' + esc(c.id) + '" hidden>Remover do aparelho</button></div></div>';
+      }).join("") + "</div>";
     abrirPainel("ajustes", "Ajustes", html, function (corpo) {
       corpo.querySelectorAll('input[name="tema"]').forEach(function (r) {
         r.addEventListener("change", function () { prefs.tema = r.value; salvarPrefs(); aplicarAparencia(); });
@@ -2981,8 +3047,103 @@
         var guardar = corpo.querySelector("#guardar-todas");
         guardar.hidden = false;
         guardar.addEventListener("click", function () { guardarTodasAsVersoes(guardar); });
+        if (window.caches && Biblia.comentarios.length) {
+          corpo.querySelector("#guardar-comentarios").hidden = false;
+          corpo.querySelectorAll(".guardar-com").forEach(function (caixaCom) { prepararGuardarComentario(caixaCom); });
+        }
       }
     });
+  }
+
+  /** 38.900.000 -> "37 MB". */
+  function tamanhoLegivel(bytes) {
+    if (!bytes) return "tamanho desconhecido";
+    return bytes >= 1048576 ? Math.round(bytes / 1048576) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
+  }
+
+  /** Todos os arquivos (partes por livro) de um comentário. */
+  function arquivosDoComentario(c) {
+    var lista = [];
+    Object.keys(c.livros || {}).forEach(function (livro) { c.livros[livro].forEach(function (p) { lista.push(p.arquivo); }); });
+    return lista;
+  }
+
+  /** Os depósitos de dados do app (onde o service worker guarda o que não vem na instalação). */
+  function depositosDeDados() {
+    return window.caches.keys().then(function (nomes) {
+      return Promise.all(nomes.filter(function (n) { return n.indexOf("biblia-irvp-dados-") === 0; }).map(function (n) { return window.caches.open(n); }));
+    });
+  }
+
+  /** Quantos dos arquivos já estão guardados no aparelho. */
+  function contarGuardados(arquivos) {
+    return depositosDeDados().then(function (depositos) {
+      return Promise.all(arquivos.map(function (a) {
+        var url = new URL(a, location.href).href;
+        return Promise.all(depositos.map(function (d) { return d.match(url); })).then(function (r) { return r.some(Boolean); });
+      }));
+    }).then(function (r) { return r.filter(Boolean).length; });
+  }
+
+  /** Escolha explícita, em Ajustes: guardar (com progresso e opção de parar) ou remover um comentário. Nada é baixado sozinho. */
+  function prepararGuardarComentario(caixaCom) {
+    var id = caixaCom.getAttribute("data-com");
+    var ficha = Biblia.comentarios.filter(function (c) { return c.id === id; })[0];
+    var arquivos = arquivosDoComentario(ficha);
+    var estadoEl = caixaCom.querySelector(".estado-com"), barra = caixaCom.querySelector(".progresso-com");
+    var botaoGuardar = caixaCom.querySelector("[data-guardar-com]"), botaoRemover = caixaCom.querySelector("[data-remover-com]");
+    var parar = false, baixando = false;
+    var mostrar = function () {
+      return contarGuardados(arquivos).then(function (n) {
+        var completo = n === arquivos.length;
+        estadoEl.textContent = completo ? "✓ Guardado neste aparelho" : n ? "Guardado em parte (" + n + " de " + arquivos.length + " arquivos)" : "Não guardado";
+        caixaCom.setAttribute("data-guardado", completo ? "sim" : n ? "parte" : "nao");
+        botaoGuardar.hidden = completo;
+        botaoGuardar.disabled = false;
+        botaoGuardar.textContent = n ? "Guardar o que falta" : "Guardar " + ficha.nome_curto + " (" + tamanhoLegivel(ficha.tamanho_bytes) + ")";
+        botaoRemover.hidden = n === 0;
+        barra.hidden = true;
+      });
+    };
+    botaoGuardar.addEventListener("click", function () {
+      if (baixando) { parar = true; botaoGuardar.disabled = true; return; }
+      baixando = true; parar = false;
+      botaoRemover.hidden = true;
+      botaoGuardar.textContent = "Parar";
+      barra.hidden = false;
+      var feitos = 0, proximo = 0, falhou = false;
+      barra.max = arquivos.length; barra.value = 0;
+      estadoEl.textContent = "Guardando… 0 de " + arquivos.length;
+      var trabalhador = function () {
+        if (parar || falhou || proximo >= arquivos.length) return Promise.resolve();
+        var arquivo = arquivos[proximo++];
+        return fetch(arquivo).then(function (r) {
+          if (!r.ok) throw new Error(arquivo);
+          return r.arrayBuffer();     // lê até o fim, para o service worker guardar a cópia inteira
+        }).then(function () {
+          feitos++;
+          barra.value = feitos;
+          estadoEl.textContent = "Guardando… " + feitos + " de " + arquivos.length + " (" + Math.round(100 * feitos / arquivos.length) + "%)";
+        }, function () { falhou = true; }).then(trabalhador);
+      };
+      Promise.all([trabalhador(), trabalhador(), trabalhador()]).then(function () {
+        baixando = false;
+        return mostrar().then(function () {
+          if (falhou) estadoEl.textContent += ". Não deu para guardar tudo agora (sem internet?). Toque para tentar de novo";
+          else if (parar) estadoEl.textContent += ". Parado";
+        });
+      });
+    });
+    botaoRemover.addEventListener("click", function () {
+      botaoRemover.disabled = true;
+      depositosDeDados().then(function (depositos) {
+        return Promise.all(arquivos.map(function (a) {
+          var url = new URL(a, location.href).href;
+          return Promise.all(depositos.map(function (d) { return d.delete(url); }));
+        }));
+      }).then(function () { botaoRemover.disabled = false; return mostrar(); });
+    });
+    mostrar();
   }
 
   /** Baixa todas as versões uma a uma; o service worker guarda cada uma no aparelho. */
@@ -3049,7 +3210,7 @@
       Biblia.catalogo.map(function (v) { return irPara("licenca-" + v.id, v.sigla); })
         .concat(Biblia.dicionarios.map(function (d) { return irPara("licenca-lexico-" + d.id, "Strong " + d.id); }))
         .concat(fichaRefs ? [irPara("licenca-referencias", "Referências")] : [])
-        .concat(Biblia.obras.map(function (o) { return irPara("licenca-obra-" + o.id, o.nome_curto); }))
+        .concat(Biblia.obras.map(function (o) { return irPara("licenca-obra-" + o.id, o.nome_curto + (o.original ? " (tradução)" : o.traducao ? " (original)" : "")); }))
         .concat(Biblia.comentarios.map(function (c) { return irPara("licenca-com-" + c.id, "Comentário: " + c.nome_curto); }))
         .join(" · ") + "</p></nav>";
     abrirPainel("sobre", "Sobre e licenças",
@@ -3065,9 +3226,9 @@
         '<p><b>Licença:</b> <a href="' + esc(fichaRefs.licenca.url) + '" target="_blank" rel="noopener">' + esc(fichaRefs.licenca.nome) + "</a></p>" +
         "<p><b>Crédito:</b> " + esc(fichaRefs.licenca.credito) + "</p>" +
         '<p><b>Fonte:</b> <a href="' + esc(fichaRefs.fonte_url) + '" target="_blank" rel="noopener">' + esc(fichaRefs.fonte) + "</a></p></article>" : "") +
-      (Biblia.obras.length ? '<h3 id="sobre-obras">Obras de estudo</h3><p>No botão <b>Estudo</b>, no alto da tela. Em inglês, como foram publicadas.</p>' +
+      (Biblia.obras.length ? '<h3 id="sobre-obras">Obras de estudo</h3><p>No botão <b>Estudo</b>, no alto da tela. As confissões e catecismos têm tradução própria da IRVP (2026), em revisão, e o original em inglês, como foi publicado; as outras obras estão só em inglês.</p>' +
         Biblia.obras.map(function (o) {
-          return '<article class="licenca" id="licenca-obra-' + esc(o.id) + '"><h4>' + esc(o.nome) + "</h4><p>" + esc(o.descricao) + "</p>" +
+          return '<article class="licenca" id="licenca-obra-' + esc(o.id) + '"><h4>' + esc(o.nome) + (o.original ? " (em português)" : o.traducao ? " (original em inglês)" : "") + "</h4><p>" + esc(o.descricao) + "</p>" +
             "<p><b>Licença:</b> " + esc(o.licenca.nome) + "</p><p><b>Crédito:</b> " + esc(o.licenca.credito) + "</p>" +
             '<p><b>Fonte:</b> <a href="' + esc(o.fonte_url) + '" target="_blank" rel="noopener">' + esc(o.fonte) + "</a></p></article>";
         }).join("") : "") +
@@ -3278,9 +3439,17 @@
         mostrarFaixaComentario(ec.ficha, ec.livro, ec.i, ec.k + (+passoCom.getAttribute("data-comentario-passo")));
         return;
       }
+      var botaoModoObra = alvo.closest("[data-modo-obra]");
+      if (botaoModoObra && estado.secaoObra) {
+        estado.modoObra = botaoModoObra.getAttribute("data-modo-obra");
+        abrirSecao(estado.secaoObra.obra, estado.secaoObra.secao);
+        return;
+      }
       var botaoSecao = alvo.closest("[data-secao]");
       if (botaoSecao) {
         var ps = botaoSecao.getAttribute("data-secao").split("|");
+        var modoDoPonto = botaoSecao.getAttribute("data-modo-obra-ir");     // resultado da busca: abre no idioma em que achou
+        if (modoDoPonto) estado.modoObra = modoDoPonto;
         abrirSecao(ps[0], ps[1], botaoSecao.getAttribute("data-prova"));
         return;
       }

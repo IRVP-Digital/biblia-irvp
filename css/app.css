@@ -793,3 +793,21 @@ body.projetando { overflow: hidden; }
 .morf-como li { margin: 4px 0; overflow-wrap: anywhere; }
 .morf-como code { font-size: 13px; }
 .morfologia-sem { margin: 6px 0 10px; }
+
+/* Obras traduzidas: selo, alternância português/original e leitura lado a lado (só no computador) */
+.selo-traducao { margin: 6px 0; font: 600 .9em var(--sans); color: var(--ocre); }
+.selo-traducao b { font-weight: 700; }
+.obra-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; align-items: start; }
+.obra-lado .coluna-obra + .coluna-obra { border-inline-start: 3px solid var(--dourado2); padding-inline-start: 16px; }
+.obra-lado .titulo-secao-obra { font-size: 1.1em; }
+@media (min-width: 900px) {
+  .painel.largo { width: min(1000px, calc(100% - 40px)); }
+}
+@media (max-width: 899px) {
+  .so-computador { display: none; }
+}
+
+/* Guardar comentários sem internet (Ajustes) */
+.guardar-com { border: 1px solid var(--linha); border-radius: var(--raio); padding: 8px 12px; margin: 0 0 10px; }
+.guardar-com p { margin: 4px 0; }
+.progresso-com { width: 100%; height: 14px; accent-color: var(--ocre); }
