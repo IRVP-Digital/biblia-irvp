@@ -113,7 +113,43 @@
         porLivro[item.livro] = (porLivro[item.livro] || 0) + 1;
       }
     }
+    if (opcoes.ordenar !== false) ordenarPorProximidade(resultados, indice, consulta);
     return { resultados: resultados, total: resultados.length, porLivro: porLivro };
+  }
+
+  /** Com 2 ou mais palavras (modos "todas" e "qualquer"), a frase inteira vem primeiro, depois as
+      palavras próximas (até 5 palavras de distância) e por fim o resto; dentro de cada grupo,
+      a ordem da Bíblia. "Pai nosso" traz Mt 6.9 antes de Gn 19.31 ("meu pai... nosso pai"). */
+  function ordenarPorProximidade(resultados, indice, consulta) {
+    var termos = consulta.positivos.filter(function (t) { return t.tipo === "palavra"; });
+    if (consulta.modo === "frase" || termos.length < 2 || termos.length !== consulta.positivos.length) return;
+    var textos = {};
+    indice.forEach(function (it) { textos[it.livro + "." + it.cap + "." + it.vers] = it.t; });
+    var frase = " " + termos.map(function (t) { return t.valor; }).join(" ") + " ";
+    resultados.forEach(function (r, i) {
+      var t = textos[r.livro + "." + r.cap + "." + r.vers] || "";
+      r._ordem = i;
+      if (t.indexOf(frase) !== -1) { r._grupo = 0; return; }
+      var palavras = t.trim().split(" ");
+      var pos = termos.map(function (termo) {
+        var lugares = [];
+        palavras.forEach(function (p, k) { if (p === termo.valor) lugares.push(k); });
+        return lugares;
+      });
+      if (pos.some(function (l) { return !l.length; })) { r._grupo = 2; return; }
+      var melhor = Infinity;
+      pos[0].forEach(function (a) {
+        var min = a, max = a;
+        for (var j = 1; j < pos.length; j++) {
+          var perto = pos[j].reduce(function (x, y) { return Math.abs(y - a) < Math.abs(x - a) ? y : x; }, pos[j][0]);
+          min = Math.min(min, perto); max = Math.max(max, perto);
+        }
+        melhor = Math.min(melhor, max - min);
+      });
+      r._grupo = melhor <= termos.length + 3 ? 1 : 2;
+    });
+    resultados.sort(function (a, b) { return a._grupo - b._grupo || a._ordem - b._ordem; });
+    resultados.forEach(function (r) { delete r._grupo; delete r._ordem; });
   }
 
   // Para destacar no texto ORIGINAL (com acentos), cada letra da busca aceita as

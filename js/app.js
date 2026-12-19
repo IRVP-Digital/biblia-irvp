@@ -15,9 +15,10 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.16.0" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.17.0" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
+    leituraSimples: false, dicaSimples: false,
     notasRodape: true, letrasVermelhas: true, cantilacao: false, paragrafos: false, ultimo: "GEN.1",
     // Como os versículos são copiados (Ajustes > Cópia de versículos)
     copiaNumeros: true, copiaParagrafo: false, copiaRefAntes: false, copiaAspas: false,
@@ -43,6 +44,9 @@
   function nomeIdioma(codigo) { return IDIOMAS[String(codigo).split("-")[0]] || codigo; }
   function atributoDir(versao) { return versao && versao.direcao === "rtl" ? ' dir="rtl"' : ""; }
   var prefs = Arm.obterPreferencias(PADRAO);
+  // Primeiro uso (nenhuma preferência guardada com a escolha das palavras clicáveis): começa em "Leitura simples",
+  // sem o pontilhado do dicionário. Quem já usa o app guardou "strong" e mantém o que escolheu.
+  if (!("strong" in Arm.obterPreferencias({}))) { prefs.strong = false; prefs.leituraSimples = true; }
   var estado = {
     livro: "GEN", cap: 1, alvo: [], selecao: [], indices: {},
     expressaoBusca: null, ultimaBusca: null, instalar: null, painel: null,
@@ -70,9 +74,16 @@
       el.aviso.appendChild(document.createTextNode(" "));
       el.aviso.appendChild(botao);
     }
+    posicionarAviso();
     el.aviso.classList.add("visivel");
     clearTimeout(temporizadorAviso);
     temporizadorAviso = setTimeout(esconder, tempo || 3500);
+  }
+
+  /** O aviso fica acima da barra de ações (quando há versículo selecionado), nunca sobre os botões. */
+  function posicionarAviso() {
+    var barra = el.barraSelecao;
+    el.aviso.style.bottom = barra && !barra.hidden ? Math.ceil(barra.getBoundingClientRect().height + 24) + "px" : "";
   }
 
   function salvarPrefs() { Arm.salvarPreferencias(prefs); }
@@ -226,7 +237,7 @@
     Biblia.catalogo.forEach(function (v) {
       var g = nomeIdioma(v.idioma);
       if (!porGrupo[g]) { porGrupo[g] = []; grupos.push(g); }
-      porGrupo[g].push('<option value="' + esc(v.id) + '">' + esc(v.sigla + " · " + v.nome) + "</option>");
+      porGrupo[g].push('<option value="' + esc(v.id) + '">' + esc(v.nome + " (" + v.sigla + ")") + "</option>");
     });
     var opcoes = grupos.map(function (g) {
       return '<optgroup label="' + esc(g) + '">' + porGrupo[g].join("") + "</optgroup>";
@@ -293,6 +304,7 @@
     estado.cap = destino.cap;
     estado.alvo = destino.alvo;
     estado.selecao = [];
+    estado.entradaDeTela = false;   // a entrada de tela, se sobrou, ficou para trás
     desenhar();
     registrarRecenteAtual();
     atualizarEstrela();
@@ -316,10 +328,23 @@
   }
 
   function irPara(texto) {
+    var famosa = Refs.passagemFamosa(texto);
+    if (famosa) { texto = famosa.referencia; }
     var refs = Refs.analisarVarias(texto);
     if (!refs.length) return;
     var ref = refs[0];
-    if (ref.erro) { aviso(ref.erro, 5000); return; }
+    if (ref.erro) {
+      var livroNaoAchado = /^Não encontrei o livro/.test(ref.erro);
+      var digitado = String(texto || "").trim();
+      aviso(livroNaoAchado
+        ? "Não achei esse livro. Tente assim: Jo 3.16. Ou procure essas palavras na Bíblia."
+        : ref.erro + (ref.erro.indexOf("Jo 3.16") === -1 ? " Tente assim: Jo 3.16." : ""), 7000,
+        livroNaoAchado && digitado ? { rotulo: "Buscar “" + digitado.slice(0, 30) + "”", fazer: function () {
+          estado.ultimaBusca = { texto: digitado, modo: "todas", onde: "toda", mostrando: 100, em: "versao" };
+          painelBusca();
+        } } : null);
+      return;
+    }
     var d = Refs.alvoDeReferencia(ref);
     if (refs.length > 1) aviso("Mostrando a primeira referência. As outras: " + refs.slice(1).map(function (r) { return r.erro ? "?" : Refs.formatar(r, "curto"); }).join("; "), 6000);
     navegar(ref.livro, ref.cap, d.alvo, false, d.fim);
@@ -379,7 +404,7 @@
     return (titulo ? '<h3 class="titulo-sec" data-tv="' + v + '">' + htmlTitulo(versao, livro, titulo) + "</h3>" : "") +
       "<" + tag + ' class="' + classes.join(" ") + '" data-v="' + v + '">' +
       // no texto corrido, o espaço inseparável não deixa o número sozinho no fim da linha
-      '<span class="n">' + esc(rotulo) + numeroOriginal(versao, chave) + "</span>" + (corrido ? " " : " ") +
+      '<span class="n" tabindex="0" role="button" aria-label="Versículo ' + esc(rotulo) + ': selecionar">' + esc(rotulo) + numeroOriginal(versao, chave) + "</span>" + (corrido ? " " : " ") +
       '<span class="t">' + conteudo + "</span>" + marcas + "</" + tag + ">";
   }
 
@@ -517,6 +542,11 @@
       prefs.dicaStrong = true;
       aviso("Toque numa palavra para ver o significado no grego ou no hebraico (Strong). Para selecionar o versículo, toque no número dele.", 9000);
     }
+    if (!prefs.strong && prefs.leituraSimples && !prefs.dicaSimples && [A].concat(outras).some(function (x) { return x && x.strong; })) {
+      prefs.dicaSimples = true;
+      aviso("Leitura simples: só o texto. Para ver o grego e o hebraico de cada palavra, ligue o modo estudo.", 12000,
+        { rotulo: "Ligar o estudo", fazer: function () { prefs.strong = true; salvarPrefs(); redesenharNoLugar(); } });
+    }
     salvarPrefs();
 
     manter = manter && typeof manter === "object" && !Array.isArray(manter) ? manter : {};   // .then(desenhar) passa outra coisa
@@ -587,6 +617,7 @@
     el.barraSelecao.hidden = n === 0;
     document.body.classList.toggle("com-selecao", n > 0);
     if (n) el.selInfo.textContent = refSelecao("curto") + (n > 1 ? " (" + n + " versículos)" : "");
+    posicionarAviso();   // a barra apareceu ou sumiu: o aviso que está na tela acompanha
   }
 
   function limparSelecao() {
@@ -812,6 +843,7 @@
     var caixa = $("#projecao");
     caixa.hidden = false;
     document.body.classList.add("projetando");
+    registrarEntradaDeTela();
     if (caixa.requestFullscreen) {
       caixa.requestFullscreen().then(function () { if (projecao) projecao.tela = true; }, function () { /* sem tela cheia: o painel já cobre a janela */ });
     }
@@ -944,15 +976,17 @@
     var letra = codigo.charAt(0), numero = String(+codigo.slice(1));
     var id = LEXICO_DA_LETRA[letra];
     if (!id || !+numero) return;
-    var titulo = "Dicionário · Strong " + letra + numero;
+    var titulo = "Dicionário da Bíblia · " + letra + numero;
     estado.verbete = { codigo: letra + numero, contexto: contexto || null };
     abrirPainel("verbete", titulo, '<p class="dica">Abrindo o dicionário…</p>');
     var original = contexto && contexto.livro ? Biblia.carregarVersao(letra === "H" ? "wlc" : "tr").catch(function () { return null; }) : Promise.resolve(null);
     // morfologia do hebraico (OSHB): só quando o clique veio do texto do WLC, com a posição da palavra
     var temMorf = letra === "H" && contexto && contexto.ordinal != null && temMorfologia(contexto.versao);
     var morf = temMorf ? Biblia.carregarMorfologia(contexto.versao.id, contexto.livro).catch(function () { return null; }) : Promise.resolve(null);
-    Promise.all([Biblia.carregarLexico(id), original, morf]).then(function (r) {
+    var notas = Biblia.carregarNotasStrong().catch(function () { return null; });
+    Promise.all([Biblia.carregarLexico(id), original, morf, notas]).then(function (r) {
       var lex = r[0];
+      estado.notasStrong = r[3] || {};
       if (estado.painel !== "verbete" || !estado.verbete || estado.verbete.codigo !== letra + numero) return;
       if (temMorf) {
         contexto.morfCarregada = !!r[2];
@@ -1044,6 +1078,10 @@
     } else {
       partes.push('<div lang="en">' + ingles + "</div>");
       partes.push('<p class="dica">Este verbete ainda não tem tradução para o português; está como Strong escreveu, em inglês.</p>');
+    }
+    if (estado.notasStrong && estado.notasStrong[letra + numero]) {
+      partes.push('<h4>Nota IRVP <small>(em revisão)</small></h4><p class="nota-irvp">' + esc(estado.notasStrong[letra + numero]) +
+        ' <small class="dica">Nota da igreja, separada do texto de Strong acima.</small></p>');
     }
     var opcoes = versoesComStrong(letra);
     var padrao = ctx && ctx.versao && ctx.versao.strong ? ctx.versao.id : (versaoAtual() && versaoAtual().strong && opcoes.some(function (v) { return v.id === prefs.versao; }) ? prefs.versao : (letra === "H" ? "wlc" : "tr"));
@@ -1205,16 +1243,17 @@
       var ativo = !!prefs.interlinear === (valor === "interlinear");
       return '<button type="button" class="botao' + (ativo ? " ativo" : "") + '" data-original-modo="' + valor + '" aria-pressed="' + ativo + '">' + rotulo + "</button>";
     }
-    return '<div class="seletor-obra" role="group" aria-label="Modo de exibição do original">' + botao("corrido", "Texto corrido") + botao("interlinear", "Interlinear") + "</div>";
+    return '<div class="seletor-obra" role="group" aria-label="Modo de exibição do original">' + botao("corrido", "Texto corrido") + botao("interlinear", "Palavra por palavra") + "</div>";
   }
 
   /** Modo interlinear: cada palavra original num bloco (palavra, transliteração, glosa em português, Strong).
       Hebraico da direita para a esquerda; os blocos quebram de linha no celular. */
-  function htmlInterlinear(O, texto, letra, lex) {
+  function htmlInterlinear(O, texto, letra, lex, glosas) {
     var blocos = Texto.palavrasOriginais(texto, letra).map(function (p) {
       var principal = p.codigos.length ? p.codigos[0].slice(1) : "";
       var e = principal && lex.verbetes ? lex.verbetes[principal] : null;
-      var glosa = Texto.glosaCurta(e, p.codigos[0]);
+      // a glosa da FORMA (tabela curada) vale mais que a da palavra-base (dicionário de Strong)
+      var glosa = Texto.glosaDaForma(glosas, letra, p.palavra) || Texto.glosaCurta(e, p.codigos[0]);
       var translit = e ? e[1] : "";
       var dados = p.codigos.length ? ' data-s="' + esc(p.codigos.join(" ")) + '"' : "";
       var rotulo = p.palavra + (glosa ? ", " + glosa : "");
@@ -1226,7 +1265,7 @@
         (p.codigos.length ? "</button>" : "</span>");
     }).join("");
     return '<div class="interlinear" lang="' + esc(O.idioma) + '"' + atributoDir(O) + ">" + blocos + "</div>" +
-      '<p class="dica">Glosa e transliteração do dicionário de Strong (tradução própria da IRVP, em revisão): mostram o sentido da palavra-base, não da forma exata no versículo.</p>';
+      '<p class="dica">Tradução palavra por palavra: para as palavras mais comuns, uma tabela da IRVP dá o sentido da forma que está no versículo; nas outras, vem do dicionário de Strong e mostra o sentido da palavra-base, não da forma exata (tradução própria da IRVP, em revisão).</p>';
   }
 
   /** Mostra um versículo no texto original (TR no Novo Testamento, WLC no Antigo), com as
@@ -1238,8 +1277,9 @@
     estado.voltarPainel = null;
     abrirPainel("original", "No original · " + ref, '<p class="dica">Carregando o texto original…</p>');
     var lexico = prefs.interlinear ? Biblia.carregarLexico(LEXICO_DA_LETRA[letra]).catch(function () { return null; }) : Promise.resolve(null);
-    Promise.all([Biblia.carregarVersao(id), lexico]).then(function (r) {
-      var O = r[0], lex = r[1];
+    var glosasForma = prefs.interlinear ? Biblia.carregarGlosasForma().catch(function () { return null; }) : Promise.resolve(null);
+    Promise.all([Biblia.carregarVersao(id), lexico, glosasForma]).then(function (r) {
+      var O = r[0], lex = r[1], glosasF = r[2];
       if (estado.painel !== "original") return;
       var dados = O.livros[livro];
       var total = dados ? (dados.caps[cap - 1] || []).length : 0;
@@ -1262,7 +1302,7 @@
         (prefs.interlinear && !lex ? '<p class="aviso-fixo">Não foi possível carregar o dicionário para o interlinear (sem internet?). Mostrando o texto corrido.</p>' : "") +
         (tituloO ? '<p class="dica">Título do Salmo (no texto hebraico, é o versículo 1):</p><div class="verso-original titulo-original" lang="' + esc(O.idioma) + '"' + atributoDir(O) + ">" +
           htmlTitulo(O, livro, tituloO) + "</div>" : "") +
-        (interlinear ? htmlInterlinear(O, texto, letra, lex) :
+        (interlinear ? htmlInterlinear(O, texto, letra, lex, glosasF) :
           '<div class="verso-original" lang="' + esc(O.idioma) + '"' + atributoDir(O) + ">" +
           (texto ? Texto.strongParaHtml(texto, letra, prefs.strongNumeros) : '<span class="vazio">' + vazio + "</span>") + "</div>") +
         htmlTraducaoNoOriginal(O, livro, cap, vers, letra) +
@@ -1758,20 +1798,41 @@
   // ------------------------------------------------------------------ painéis
   function abrirPainel(nome, titulo, html, aoMontar) {
     var outro = estado.painel !== nome;
+    var estavaFechado = el.painel.hidden;
     estado.painel = nome;
     el.painel.classList.remove("largo");      // só o Estudo "lado a lado" alarga o painel
     estado.conjuntos = {};
     el.painelTitulo.textContent = titulo;
     el.painelCorpo.innerHTML = html;
-    if (outro) el.painelCorpo.scrollTop = 0;   // outro painel começa do alto; o mesmo painel, redesenhado, fica onde estava
     el.painel.hidden = false;
     document.body.classList.add("painel-aberto");
+    // outro painel (ou o painel reaberto) começa do alto; o mesmo painel, redesenhado, fica onde estava.
+    // Só depois de mostrar o painel o navegador aceita a rolagem.
+    if (outro || estavaFechado) el.painelCorpo.scrollTop = 0;
+    if (estavaFechado) registrarEntradaDeTela();
     document.querySelectorAll("[data-painel]").forEach(function (b) {
       b.setAttribute("aria-expanded", String(b.getAttribute("data-painel") === nome));
     });
     if (aoMontar) aoMontar(el.painelCorpo);
     var foco = el.painelCorpo.querySelector("input, textarea, select, button");
     if (foco && !ehCelular()) foco.focus({ preventScroll: true });   // o foco não tira o painel do lugar escolhido
+  }
+
+  /** Botão Voltar do celular: com um painel (ou a projeção) aberto, "voltar" fecha o painel em vez de sair da página.
+      Ao abrir, o app guarda uma entrada no histórico (mesmo endereço); Voltar a consome e fecha a tela. */
+  function registrarEntradaDeTela() {
+    if (estado.entradaDeTela) return;
+    try { history.replaceState({ irvp: "base" }, ""); history.pushState({ irvp: "tela" }, ""); estado.entradaDeTela = true; estado.hashDaEntrada = location.hash; } catch (e) { /* sem histórico: só não fecha com Voltar */ }
+  }
+  function aoVoltar(e) {
+    // ir a outra passagem (mudar o # do endereço) também dispara "popstate": só é Voltar se o endereço continua o mesmo
+    // (clicar num link para o mesmo endereço também dispara popstate, mas sem o marcador "base")
+    var voltou = location.hash === estado.hashDaEntrada && !!e.state && e.state.irvp === "base";
+    if (projecao && voltou) { estado.entradaDeTela = false; fecharProjecao(); return; }
+    if (!el.painel.hidden && voltou) { estado.entradaDeTela = false; fecharPainel(); return; }
+    if (projecao || !el.painel.hidden) return;
+    // entrada que sobrou de um painel fechado pelo ✕: pula-a, para o Voltar não "não fazer nada"
+    if (e.state && e.state.irvp === "tela") history.back();
   }
 
   function fecharPainel() {
@@ -2315,7 +2376,7 @@
       '<p class="rotulo-cadernos" id="rotulo-cadernos">Caderno</p>' +
       '<div class="abas-cadernos" id="abas-cadernos" role="group" aria-labelledby="rotulo-cadernos"></div>' +
       '<button type="button" class="link" id="mostrar-novo-caderno">+ Novo caderno</button>' +
-      '<form class="novo-caderno" id="form-caderno-nota" hidden><input type="text" id="nome-caderno-nota" maxlength="' + TAMANHO_NOME_CADERNO + '" placeholder="Nome do caderno (ex.: Sermões)" aria-label="Nome do novo caderno">' +
+      '<form class="novo-caderno" id="form-caderno-nota" hidden><input type="text" id="nome-caderno-nota" maxlength="' + TAMANHO_NOME_CADERNO + '" placeholder="Nome do caderno" aria-label="Nome do novo caderno">' +
       '<button type="submit" class="botao">Criar</button></form>' +
       '<label for="texto-nota">Sua anotação em “<span id="nome-caderno-ativo"></span>” (fica só neste aparelho)</label>' +
       '<textarea id="texto-nota" rows="9" placeholder="Escreva sua anotação. Use #etiquetas (por exemplo, #graça) para achá-la depois."></textarea>' +
@@ -2449,7 +2510,7 @@
           (c.fixo ? "" : '<span class="acoes-caderno"><button type="button" class="link" data-renomear-caderno="' + esc(c.id) + '">Renomear</button>' +
             '<button type="button" class="link" data-apagar-caderno="' + esc(c.id) + '">Apagar</button></span>') + "</li>";
       }).join("") + "</ul>" +
-      '<form class="novo-caderno" id="form-novo-caderno"><input type="text" id="nome-novo-caderno" maxlength="' + TAMANHO_NOME_CADERNO + '" placeholder="Novo caderno (ex.: Sermões)" aria-label="Nome do novo caderno">' +
+      '<form class="novo-caderno" id="form-novo-caderno"><input type="text" id="nome-novo-caderno" maxlength="' + TAMANHO_NOME_CADERNO + '" placeholder="Novo caderno" aria-label="Nome do novo caderno">' +
       '<button type="submit" class="botao">Criar caderno</button></form></div>';
     var listas = Arm.listarListas();
     var secaoListas = '<h3 id="anotacoes-listas">Listas de versículos (' + listas.length + ")</h3>" +
@@ -2457,7 +2518,7 @@
       (listas.length ? '<ul class="lista-cadernos lista-listas">' + listas.map(function (l) {
         return '<li><button type="button" class="link nome-lista" data-abrir-lista="' + esc(l.id) + '">' + esc(l.nome) + "</button> <small>" + textoVersiculos(l.itens) + "</small></li>";
       }).join("") + "</ul>" : "") +
-      '<form class="novo-caderno" id="form-nova-lista"><input type="text" id="nome-nova-lista" maxlength="' + TAMANHO_NOME_CADERNO + '" placeholder="Nova lista (ex.: Sermão de domingo)" aria-label="Nome da nova lista">' +
+      '<form class="novo-caderno" id="form-nova-lista"><input type="text" id="nome-nova-lista" maxlength="' + TAMANHO_NOME_CADERNO + '" placeholder="Nova lista" aria-label="Nome da nova lista">' +
       '<button type="submit" class="botao">Criar lista</button></form>' + htmlListasProntas();
     // Índice no alto: leva direto a cada parte do painel.
     var indice = '<nav class="indice-sobre" aria-label="Nesta página"><p><b>Nesta página:</b> ' +
@@ -2474,7 +2535,7 @@
       '<h3 id="anotacoes-notas">Notas (<span id="conta-notas">' + textoContaNotas(notas.length, todasAsNotas.length, buscandoNotas) + "</span>)</h3>" +
       (todasAsNotas.length ? '<form class="busca-notas" id="form-busca-notas" role="search" aria-label="Buscar nas minhas notas">' +
         '<label for="busca-notas" class="sr-only">Buscar nas minhas notas</label>' +
-        '<input id="busca-notas" type="search" value="' + esc(estado.buscaNotas || "") + '" placeholder="Buscar nas notas: palavra, referência ou #etiqueta" autocomplete="off" enterkeyhint="search"></form>' +
+        '<input id="busca-notas" type="search" value="' + esc(estado.buscaNotas || "") + '" placeholder="Buscar nas notas" autocomplete="off" enterkeyhint="search"></form>' +
         '<div id="etiquetas-notas" class="etiquetas-notas">' + htmlEtiquetas(todasAsNotas) + "</div>" : "") +
       filtro +
       '<div id="lista-notas">' + htmlListaNotas(notas, itemNota, buscandoNotas) + "</div>" +
@@ -2650,7 +2711,7 @@
         return '<button type="button" class="opcao-lista" data-escolher-lista="' + esc(l.id) + '"><b>' + esc(l.nome) + "</b><small>" + textoVersiculos(l.itens) + "</small></button>";
       }).join("") + "</div>" : '<p class="dica">Você ainda não tem listas. Dê um nome à primeira:</p>') +
       '<form class="novo-caderno" id="form-lista-escolha"><input type="text" id="nome-lista-escolha" maxlength="' + TAMANHO_NOME_CADERNO + '"' +
-      ' placeholder="Nova lista (ex.: Sermão de domingo)" aria-label="Nome da nova lista">' +
+      ' placeholder="Nova lista" aria-label="Nome da nova lista">' +
       '<button type="submit" class="botao">Criar e adicionar</button></form>' +
       '<button type="button" class="fechar-caixa" data-fechar-escolha aria-label="Fechar">✕</button>';
     caixa.hidden = false;
@@ -2863,7 +2924,7 @@
       '<button type="button" class="link voltar" data-voltar-anotacoes>‹ Minhas anotações</button>' +
       '<p class="dica" id="resumo-lista">' + textoVersiculos(n) + (n ? " · texto na " + esc(A.sigla) : "") + (lista.criado ? " · criada em " + esc(dataCurta(lista.criado)) : "") + "</p>" +
       '<form class="novo-caderno" id="form-ref-lista"><label class="sr-only" for="ref-lista">Referências para adicionar à lista</label>' +
-      '<input type="text" id="ref-lista" placeholder="Adicionar: Rm 8.28-30; Sl 23" autocomplete="off" spellcheck="false" enterkeyhint="done">' +
+      '<input type="text" id="ref-lista" placeholder="Ex.: Rm 8.28-30" autocomplete="off" spellcheck="false" enterkeyhint="done">' +
       '<button type="submit" class="botao">Adicionar</button></form>' +
       (n ? '<div class="linha-botoes">' +
           '<button type="button" class="botao-principal" id="ler-lista">Ler em sequência</button>' +
@@ -3010,6 +3071,7 @@
     var ref = Refs.formatar(Refs.deChave(lista.itens[i]), "curto");
     el.roteiroLista.innerHTML = '<span class="roteiro-titulo">' + esc(lista.nome) + '</span> <span class="roteiro-pos">' + esc(ref) + " · " + (i + 1) + " de " + lista.itens.length + "</span>";
     el.roteiroLista.title = "Abrir a lista “" + lista.nome + "”";
+    el.roteiroLista.removeAttribute("aria-label");   // com o texto na tela, o próprio texto é o nome do botão
     el.roteiroAnterior.disabled = i === 0;
     el.roteiroSeguinte.disabled = i === lista.itens.length - 1;
     return lista;
@@ -3175,7 +3237,7 @@
       '<p class="dica" id="dica-vermelho">' + dicaVermelho() + "</p>" +
       '<label class="opcao"><input type="checkbox" id="opt-cantilacao"' + (prefs.cantilacao ? " checked" : "") + "> Hebraico: mostrar os sinais de cantilação (acentos de leitura)</label>" +
       "<h3>Palavras originais (Strong)</h3>" +
-      caixa("opt-strong", prefs.strong, "Palavras clicáveis: um toque abre o dicionário grego ou hebraico") +
+      caixa("opt-strong", prefs.strong, "Modo estudo: cada palavra abre o Dicionário da Bíblia (grego ou hebraico). Desligado = Leitura simples") +
       caixa("opt-strong-numeros", prefs.strongNumeros, "Mostrar os números de Strong ao lado das palavras (tecla S)") +
       '<p class="dica">Vale nas versões que trazem os números: ' + esc(Biblia.catalogo.filter(function (v) { return v.strong; }).map(function (v) { return v.sigla; }).join(", ")) +
       ". Com as palavras clicáveis, toque no <b>número do versículo</b> para selecioná-lo. Na Bíblia Livre e nas outras versões, selecione um versículo e toque em <b>“Original”</b> para ver o grego ou o hebraico.</p>" +
@@ -3443,7 +3505,7 @@
       indice +
       '<h3 id="sobre-privacidade">Sua privacidade</h3><p>As anotações, listas, marcadores e destaques ficam <b>somente neste aparelho</b>. O aplicativo não coleta dados pessoais e não usa contas.</p>' +
       '<h3 id="sobre-versoes">Versões bíblicas</h3><p>Usamos somente textos em domínio público ou com licença aberta, escolhidos pela IRVP segundo a tradição reformada: traduções literais, com os 66 livros do cânon protestante, e os textos originais em hebraico e grego.</p>' + versoes +
-      (Biblia.dicionarios.length ? '<h3 id="sobre-dicionarios">Dicionários de Strong</h3><p>Abertos ao tocar numa palavra das versões que têm os números de Strong. Em inglês, como foram escritos.</p>' +
+      (Biblia.dicionarios.length ? '<h3 id="sobre-dicionarios">Dicionário da Bíblia (grego e hebraico, de Strong)</h3><p>Abertos ao tocar numa palavra das versões que têm os números de Strong. Em inglês, como foram escritos.</p>' +
         Biblia.dicionarios.map(fichaDicionario).join("") : "") +
       (fichaRefs ? '<h3 id="sobre-referencias">Referências cruzadas</h3><p>Selecione um versículo e toque em <b>Referências</b> (ou aperte <kbd>R</kbd>).</p>' +
         '<article class="licenca" id="licenca-referencias"><h4>' + esc(fichaRefs.nome) + "</h4><p>" + esc(fichaRefs.descricao) + "</p>" +
@@ -3483,6 +3545,7 @@
   // ------------------------------------------------------------------ eventos
   function ligarEventos() {
     window.addEventListener("hashchange", aoMudarEndereco);
+    window.addEventListener("popstate", aoVoltar);
 
     el.formIr.addEventListener("submit", function (e) { e.preventDefault(); irPara(el.campoIr.value); });
     el.capAnterior.addEventListener("click", function () { var c = capituloVizinho(-1); if (c) navegar(c.livro, c.cap); });
@@ -3492,6 +3555,8 @@
       prefs.versao = el.selVersao.value;
       limparComparadas();
       sincronizarSeletores();
+      // no celular, a barra de versões se recolhe depois da escolha (sobra tela para o texto)
+      if (ehCelular() && el.alternarVersoes.getAttribute("aria-expanded") === "true") alternarVersoes();
       salvarPrefs();
       carregarNecessarias().then(function () {
         // Versão só com AT (hebraico) ou só com NT (grego): vai para um livro que ela tem.
@@ -3750,6 +3815,17 @@
     ligarProjecao();
     document.addEventListener("keydown", function (e) {
       if (projecao) { if (teclaProjecao(e)) return; }
+      // Teclado: versículo (número) e palavra com Strong são botões; Enter e Espaço fazem o que o toque faz.
+      var foco = document.activeElement;
+      if (foco && foco.matches && foco.matches(".n[role=button], .w[data-s][role=button], .sn[data-s][role=button]") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); foco.click(); return; }
+        if (foco.matches(".n") && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+          var numeros = [].slice.call(el.leitura.querySelectorAll(".n[role=button]"));
+          var vizinho = numeros[numeros.indexOf(foco) + (e.key === "ArrowDown" ? 1 : -1)];
+          if (vizinho) { e.preventDefault(); vizinho.focus(); }
+          return;
+        }
+      }
       var campo = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
       if (e.key === "Escape") {
         if (!el.escolherLista.hidden) fecharEscolha(true);

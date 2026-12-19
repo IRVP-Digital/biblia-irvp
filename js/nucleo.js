@@ -19,6 +19,8 @@
   var comentariosCarregados = {};   // "calvino|JHN|1" -> [[início "c.v", fim "c.v", html], ...]
   var fichaIndiceProvas = null;
   var indiceProvas = null;   // {obras, rotulos, cap}, ver ferramentas/obras_estudo.py
+  var notasStrong = null;   // notas IRVP dos verbetes-chave (ver ferramentas/gerar_notas_strong.py)
+  var glosasForma = null;   // glosas por forma da palavra (ver ferramentas/gerar_glosas_forma.py)
   var estudosIrvp = null;   // índice dos estudos do site (ver ferramentas/gerar_estudos_irvp.py)
   var esperando = {};
 
@@ -113,6 +115,27 @@
     carregarEstudosIrvp: function () {
       if (estudosIrvp) return Promise.resolve(estudosIrvp);
       return carregarArquivo("estudos-irvp", "data/estudos-irvp.js", "o índice dos estudos da IRVP");
+    },
+
+    /** Glosas em português por forma da palavra (data/glosas-forma.js, vem na instalação): { grego: {forma: glosa}, hebraico: {...} }. */
+    registrarGlosasForma: function (dados) {
+      glosasForma = dados;
+      avisarEspera("glosas-forma", dados);
+    },
+
+    registrarNotasStrong: function (dados) {
+      notasStrong = dados;
+      avisarEspera("notas-strong", dados);
+    },
+
+    carregarNotasStrong: function () {
+      if (notasStrong) return Promise.resolve(notasStrong);
+      return carregarArquivo("notas-strong", "data/notas-strong.js", "as notas da IRVP");
+    },
+
+    carregarGlosasForma: function () {
+      if (glosasForma) return Promise.resolve(glosasForma);
+      return carregarArquivo("glosas-forma", "data/glosas-forma.js", "as glosas do palavra por palavra");
     },
 
     comentarios: comentarios,

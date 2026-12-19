@@ -16,7 +16,11 @@
 
   /** Analisa a parte numérica ("3.16-18") de uma referência. */
   function analisarNumeros(livro, resto) {
-    var r = String(resto || "").replace(/\s+/g, "").replace(/[–—]/g, "-").replace(/[a-z]+(?=[-,]|$)/gi, "");
+    // "Jo 3 16" e "Lucas 15 11-13" (espaço no lugar de ponto): capítulo e versículo
+    var bruto = String(resto || "").trim();
+    var esp = bruto.match(/^(\d+)\s+(\d+(?:\s*[-–—]\s*\d+)?)$/);
+    if (esp && livro.capitulos > 1) bruto = esp[1] + ":" + esp[2];
+    var r = bruto.replace(/\s+/g, "").replace(/[–—]/g, "-").replace(/[a-z]+(?=[-,]|$)/gi, "");
     var m;
     var ref = { livro: livro.id, cap: 1 };
 
@@ -180,7 +184,31 @@
     return achados.filter(function (x) { return x.trataAlvo; }).concat(achados.filter(function (x) { return !x.trataAlvo; }));
   }
 
+  /** Passagens conhecidas pelo nome (só referências, escritas pela IRVP). */
+  var FAMOSAS = [
+    [["pai nosso", "pai-nosso", "oracao do senhor", "oracao do pai nosso"], "Mt 6.9-13", "Pai nosso"],
+    [["salmo do pastor", "o senhor e meu pastor"], "Sl 23", "Salmo do pastor"],
+    [["dez mandamentos", "decalogo"], "Êx 20.1-17", "Dez Mandamentos"],
+    [["bem-aventuranças", "bem aventurancas", "bem-aventurancas", "bemaventurancas"], "Mt 5.3-12", "Bem-aventuranças"],
+    [["capitulo do amor", "hino ao amor"], "1Co 13", "Capítulo do amor"],
+    [["armadura de deus"], "Ef 6.10-18", "Armadura de Deus"],
+    [["frutos do espirito", "fruto do espirito"], "Gl 5.22-23", "Frutos do Espírito"],
+    [["sermao do monte"], "Mt 5-7", "Sermão do monte"],
+    [["grande comissao"], "Mt 28.18-20", "Grande Comissão"]
+  ];
+  function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " "); }
+  /** "Pai nosso" -> { nome, referencia } ou null. */
+  function passagemFamosa(texto) {
+    var t = semAcento(texto).replace(/^(o|a|os|as)\s+/, "");
+    for (var i = 0; i < FAMOSAS.length; i++) {
+      var nomes = FAMOSAS[i][0].map(function (n) { return semAcento(n).replace(/^(o|a|os|as)\s+/, ""); });
+      if (nomes.indexOf(t) !== -1) return { nome: FAMOSAS[i][2], referencia: FAMOSAS[i][1] };
+    }
+    return null;
+  }
+
   return {
+    passagemFamosa: passagemFamosa,
     estudosDaPassagem: estudosDaPassagem,
     analisar: analisar,
     analisarVarias: analisarVarias,

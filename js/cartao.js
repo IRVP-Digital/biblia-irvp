@@ -14,9 +14,9 @@
   "use strict";
 
   var FORMATOS = {
-    feed: { id: "feed", rotulo: "Feed 1080×1080", larg: 1080, alt: 1080, topo: 110, base: 96, tamMax: 68, logo: 128 },
+    feed: { id: "feed", rotulo: "Quadrado (feed)", larg: 1080, alt: 1080, topo: 110, base: 96, tamMax: 68, logo: 128 },
     // Story: o Instagram cobre a faixa de cima e a de baixo com a interface; o conteúdo fica no meio.
-    story: { id: "story", rotulo: "Story 1080×1920", larg: 1080, alt: 1920, topo: 250, base: 290, tamMax: 84, logo: 176 }
+    story: { id: "story", rotulo: "Vertical (status/story)", larg: 1080, alt: 1920, topo: 250, base: 290, tamMax: 84, logo: 176 }
   };
 
   // Cores e letras do app (app.css): marinho #101b34, dourado #d6ac62, creme #f7f4ed; Georgia e fonte do sistema.

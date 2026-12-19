@@ -43,8 +43,8 @@
   function strongParaHtml(texto, letra, numeros) {
     return String(texto || "").replace(MARCA_STRONG, function (_, palavra, lista) {
       var codigos = lista.split(",").map(function (n) { return letra + n; }).join(" ");
-      return '<span class="w" data-s="' + codigos + '">' + palavra + "</span>" +
-        (numeros ? '<sup class="sn" data-s="' + codigos + '">' + codigos + "</sup>" : "");
+      return '<span class="w" data-s="' + codigos + '" tabindex="0" role="button">' + palavra + "</span>" +
+        (numeros ? '<sup class="sn" data-s="' + codigos + '" tabindex="0" role="button">' + codigos + "</sup>" : "");
     });
   }
 
@@ -84,12 +84,44 @@
     var usos = String(verbete[8] || "");
     var mu = /^([^(,]+?) \((\d+)\)/.exec(usos);
     if (mu && +mu[2] >= 3) return mu[1].trim();
-    var def = String(verbete[7] || "").split(/[;,]/)[0].replace(/\([^)]*\)?/g, "").replace(/\[[^\]]*\]?/g, "").trim();
-    var palavras = def.split(/\s+/).filter(Boolean);
-    if (palavras.length > 3) palavras = palavras.slice(0, 3);
-    def = palavras.join(" ");
-    if (def) return def;
+    // primeira acepção que sirva de glosa: pula trechos de remissão ("compare G3588)"), números de Strong e
+    // descrições gramaticais ("o pronome reflexivo"), que não são tradução da palavra
+    var partes = String(verbete[7] || "").split(/[;,]/);
+    for (var i = 0; i < partes.length; i++) {
+      var def = limparGlosa(partes[i]);
+      if (def) return def;
+    }
     return mu ? mu[1].trim() : "";
+  }
+
+  var GLOSA_GRAMATICAL = /^(o|a|um|uma)\s+(pronome|artigo|particípio|advérbio|verbo|substantivo|adjetivo|preposição|conjunção|partícula|prefixo|sufixo)\b|^(compare|veja|ver)\b|\b[GH]\d+/i;
+  /** Uma acepção do verbete virada em glosa: sem parênteses nem colchetes soltos, até 3 palavras, sem "X ou X".
+      Devolve "" se o trecho for remissão, número de Strong ou descrição gramatical. */
+  function limparGlosa(trecho) {
+    var t = String(trecho || "").replace(/\([^)]*\)?/g, "").replace(/\[[^\]]*\]?/g, "").replace(/[()]/g, "").trim();
+    if (!t || GLOSA_GRAMATICAL.test(t) || GLOSA_GRAMATICAL.test(String(trecho || "").trim())) return "";
+    var palavras = t.split(/\s+/).filter(Boolean);
+    if (palavras.length === 3 && palavras[1] === "ou" && palavras[0] === palavras[2]) palavras = [palavras[0]];   // "para ou para"
+    if (palavras.length > 3) palavras = palavras.slice(0, 3);
+    return palavras.join(" ");
+  }
+
+  var SINAIS_HEBRAICOS = /[\u0591-\u05AF\u05BD\u05BE\u05C0\u05C3\u05C6]/g;
+  /** Chave de uma forma na tabela de glosas: grego em minúsculas com a crase virando acento agudo;
+      hebraico sem sinais de cantilação nem maqaf. Igual a ferramentas/gerar_glosas_forma.py. */
+  function chaveDaForma(letra, palavra) {
+    var p = String(palavra || "");
+    if (letra === "H") return p.replace(SINAIS_HEBRAICOS, "").normalize("NFC");
+    return p.toLowerCase().normalize("NFD").replace(/\u0300/g, "\u0301").normalize("NFC");
+  }
+
+  /** Glosa curada da FORMA da palavra no versículo (πρὸς = "com/para junto de"), ou "" se a forma não está na tabela.
+      glosas: { grego: {...}, hebraico: {...} } (data/glosas-forma.js). */
+  function glosaDaForma(glosas, letra, palavra) {
+    var tabela = glosas && glosas[letra === "H" ? "hebraico" : "grego"];
+    if (!tabela) return "";
+    var g = tabela[chaveDaForma(letra, palavra)];
+    return typeof g === "string" ? g : "";
   }
 
   /** Tira as etiquetas do texto bíblico gerado (notas <f>a</f> saem inteiras; marcas de Strong viram só a palavra). */
@@ -143,6 +175,7 @@
   return {
     normalizar: normalizar, removerEtiquetas: removerEtiquetas, escaparHtml: escaparHtml, montarCopia: montarCopia,
     removerStrong: removerStrong, strongParaHtml: strongParaHtml,
-    palavrasOriginais: palavrasOriginais, glosaCurta: glosaCurta
+    palavrasOriginais: palavrasOriginais, glosaCurta: glosaCurta, glosaDaForma: glosaDaForma, chaveDaForma: chaveDaForma,
+    limparGlosa: limparGlosa
   };
 });
