@@ -3,9 +3,11 @@
   "use strict";
 
   var Texto = window.BibliaTexto;
+  var Morfologia = window.BibliaMorfologia;
   var Livros = window.BibliaLivros;
   var Refs = window.BibliaReferencias;
   var Busca = window.BibliaBusca;
+  var Planos = window.BibliaPlanos;
   var Biblia = window.Biblia;
   var Arm = window.BibliaArmazenamento.criar();
   var GERAL = window.BibliaArmazenamento.GERAL;                       // caderno "Notas gerais"
@@ -13,9 +15,9 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.13.1" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.14.0" };
   var PADRAO = {
-    versao: "blivre", comparar: "", tema: "creme", fonte: 19,
+    versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     notasRodape: true, letrasVermelhas: true, cantilacao: false, paragrafos: false, ultimo: "GEN.1",
     // Como os versículos são copiados (Ajustes > Cópia de versículos)
     copiaNumeros: true, copiaParagrafo: false, copiaRefAntes: false, copiaAspas: false,
@@ -30,7 +32,9 @@
     // Listas de versículos: a última lista usada e a leitura em sequência ({ lista, indice } ou null)
     listaAtual: "", roteiro: null,
     // Obras de estudo: onde parou ({ obra, secao, titulo } ou null)
-    estudo: null
+    estudo: null,
+    // Plano de leitura em exibição (Leitura > Plano) e aba aberta do painel Leitura
+    planoAtual: "mcheyne", abaLeitura: "plano"
   };
   var LEXICO_DA_LETRA = { G: "grego", H: "hebraico" };
   // Sinais de cantilação do hebraico (acentos de leitura): podem ser ocultados nos Ajustes.
@@ -77,6 +81,33 @@
 
   function versaoAtual() { return Biblia.versoes[prefs.versao] || null; }
   function versaoComparada() { return prefs.comparar ? Biblia.versoes[prefs.comparar] || null : null; }
+  var MAX_COMPARADAS = 3;   // além da versão em leitura: até 4 colunas lado a lado
+  /** Ids das versões comparadas, na ordem, sem repetir nem repetir a versão em leitura. */
+  function idsComparados() {
+    var ids = [];
+    [prefs.comparar].concat(prefs.maisComparar || []).forEach(function (id) {
+      if (id && id !== prefs.versao && ids.indexOf(id) === -1 && ids.length < MAX_COMPARADAS) ids.push(id);
+    });
+    return ids;
+  }
+  /** Arruma prefs.comparar e prefs.maisComparar (sem repetição, sem a versão em leitura, sem buracos). */
+  function limparComparadas() {
+    var ids = idsComparados();
+    prefs.comparar = ids[0] || "";
+    prefs.maisComparar = ids.slice(1);
+  }
+  /** As versões comparadas já carregadas (a 1.ª é a de versaoComparada()). */
+  function versoesComparadas() {
+    return idsComparados().map(function (id) { return Biblia.versoes[id]; }).filter(Boolean);
+  }
+  /** A versão da coluna tocada na comparação (a 1.ª coluna é a versão em leitura). */
+  function versaoDaColuna(col) {
+    var linha = col && col.parentNode;
+    if (!linha) return versaoAtual();
+    var indice = [].indexOf.call(linha.children, col);
+    var todas = [versaoAtual()].concat(versoesComparadas());
+    return indice > 0 && todas[indice] ? todas[indice] : versaoAtual();
+  }
 
   function textoVerso(versao, livro, cap, vers) {
     var dados = versao && versao.livros[livro];
@@ -202,13 +233,34 @@
     }).join("");
     el.selVersao.innerHTML = opcoes;
     el.selComparar.innerHTML = '<option value="">Sem comparação</option>' + opcoes;
+    el.selComparar2.innerHTML = '<option value="">Nenhuma</option>' + opcoes;
+    el.selComparar3.innerHTML = '<option value="">Nenhuma</option>' + opcoes;
+    sincronizarSeletores();
+  }
+  /** Põe nos seletores o que está nas preferências; o 3.º e o 4.º só aparecem depois de escolhido o anterior. */
+  function sincronizarSeletores() {
+    var ids = idsComparados();
     el.selVersao.value = prefs.versao;
-    el.selComparar.value = prefs.comparar;
+    el.selComparar.value = ids[0] || "";
+    el.selComparar2.value = ids[1] || "";
+    el.selComparar3.value = ids[2] || "";
+    el.selComparar2.parentNode.hidden = !ids[0];
+    el.selComparar3.parentNode.hidden = !ids[1];
+    // No celular os seletores ficam recolhidos; o botão mostra a versão em leitura e quantas se comparam.
+    var A = Biblia.infoVersao(prefs.versao);
+    el.alternarVersoes.textContent = (A ? A.sigla : "Versões") + (ids.length ? " + " + ids.length : "") + (el.alternarVersoes.getAttribute("aria-expanded") === "true" ? " ▴" : " ▾");
+  }
+  function alternarVersoes() {
+    var aberto = el.alternarVersoes.getAttribute("aria-expanded") !== "true";
+    el.alternarVersoes.setAttribute("aria-expanded", String(aberto));
+    $(".barra-leitura").classList.toggle("versoes-abertas", aberto);
+    sincronizarSeletores();
+    if (aberto) el.selVersao.focus();
   }
 
   function carregarNecessarias() {
     var pedidos = [Biblia.carregarVersao(prefs.versao)];
-    if (prefs.comparar) pedidos.push(Biblia.carregarVersao(prefs.comparar));
+    idsComparados().forEach(function (id) { pedidos.push(Biblia.carregarVersao(id)); });
     return Promise.all(pedidos);
   }
 
@@ -242,6 +294,9 @@
     estado.alvo = destino.alvo;
     estado.selecao = [];
     desenhar();
+    registrarRecenteAtual();
+    atualizarEstrela();
+    if (estado.painel === "leitura" && prefs.abaLeitura === "recentes") painelLeitura();
     if (destino.fim) {
       // a tela mostra um capítulo por vez: avisa onde o intervalo termina, nunca em silêncio
       var fimRef = Refs.formatar({ livro: destino.livro, cap: destino.fim.cap, vers: destino.fim.vers }, "curto");
@@ -321,7 +376,7 @@
 
     var titulo = !corrido && versao.titulos && versao.titulos[chave];
     var tag = corrido ? "span" : "p";
-    return (titulo ? '<h3 class="titulo-sec">' + htmlTitulo(versao, livro, titulo) + "</h3>" : "") +
+    return (titulo ? '<h3 class="titulo-sec" data-tv="' + v + '">' + htmlTitulo(versao, livro, titulo) + "</h3>" : "") +
       "<" + tag + ' class="' + classes.join(" ") + '" data-v="' + v + '">' +
       // no texto corrido, o espaço inseparável não deixa o número sozinho no fim da linha
       '<span class="n">' + esc(rotulo) + numeroOriginal(versao, chave) + "</span>" + (corrido ? " " : " ") +
@@ -340,7 +395,7 @@
       var titulo = versao.titulos && versao.titulos[Refs.chave(livro, cap, v)];
       if (titulo) {
         if (aberto) { saida.push("</p>"); aberto = false; }
-        saida.push('<h3 class="titulo-sec">' + htmlTitulo(versao, livro, titulo) + "</h3>");
+        saida.push('<h3 class="titulo-sec" data-tv="' + v + '">' + htmlTitulo(versao, livro, titulo) + "</h3>");
         novo = true;
       }
       if (paragrafos.indexOf(v) !== -1) novo = true;
@@ -385,6 +440,7 @@
     var A = versaoAtual();
     if (!A) { el.leitura.innerHTML = '<p class="aviso-fixo">Carregando a versão…</p>'; return; }
     var B = versaoComparada();
+    var outras = versoesComparadas();   // B e as demais colunas da comparação
     var livro = Livros.porId(estado.livro);
     var cap = estado.cap;
     // Na barra vai o nome curto (cabe no celular); o título completo da versão
@@ -401,28 +457,33 @@
       return;
     }
     var nA = (dadosA.caps[cap - 1] || []).length;
-    var nB = B && B.livros[livro.id] ? (B.livros[livro.id].caps[cap - 1] || []).length : 0;
-    var total = Math.max(nA, nB);
+    var total = nA;
+    outras.forEach(function (x) { if (x.livros[livro.id]) total = Math.max(total, (x.livros[livro.id].caps[cap - 1] || []).length); });
     var partes = [];
     if (cap === 1) partes.push('<h2 class="titulo-livro" lang="' + esc(A.idioma) + '"' + atributoDir(A) + ">" + esc(nomeCompleto) + "</h2>");
 
     if (B) {
       // Numeração diferente (hebraico, Reina-Valera, ARC 1911): avisa para ninguém estranhar o desencontro.
       // Se a versão lista os capítulos diferentes, o aviso aparece só neles.
-      var avisos = [A, B].filter(function (x) {
+      var todas = [A].concat(outras);
+      var avisos = todas.filter(function (x) {
         if (!x.versificacao || x.versificacao === "padrao" || !x.nota_versificacao) return false;
-        var outra = x === A ? B : A;
-        if (x.versificacao !== "propria" && (outra.versificacao || "padrao") === x.versificacao) return false;
-        return !x.capitulos_diferentes || x.capitulos_diferentes.indexOf(livro.id + "." + cap) !== -1;
+        var diferente = todas.some(function (o) {
+          return o !== x && !(x.versificacao !== "propria" && (o.versificacao || "padrao") === x.versificacao);
+        });
+        return diferente && (!x.capitulos_diferentes || x.capitulos_diferentes.indexOf(livro.id + "." + cap) !== -1);
       }).map(function (x) { return "<b>" + esc(x.sigla) + ":</b> " + esc(x.nota_versificacao); });
       if (avisos.length) partes.push('<p class="aviso-versificacao">' + avisos.join("<br>") + "</p>");
-      partes.push('<div class="comparacao" style="--colunas:2">');
-      partes.push('<div class="linha cabecalho"><div class="col">' + esc(A.sigla) + '</div><div class="col">' + esc(B.sigla) +
-        (B.livros[livro.id] ? "" : ' <small class="sem-livro">(não tem este livro)</small>') + "</div></div>");
+      // até 4 colunas; no celular (e com 3 ou 4 em tela média) empilham, cada uma com a sigla da versão
+      partes.push('<div class="comparacao' + (todas.length > 2 ? " muitas c" + todas.length : "") + '" style="--colunas:' + todas.length + '">');
+      partes.push('<div class="linha cabecalho">' + todas.map(function (x) {
+        return '<div class="col">' + esc(x.sigla) + (x.livros[livro.id] ? "" : ' <small class="sem-livro">(não tem este livro)</small>') + "</div>";
+      }).join("") + "</div>");
       for (var v = 1; v <= total; v++) {
-        partes.push('<div class="linha" data-v="' + v + '"><div class="col" lang="' + esc(A.idioma) + '"' + atributoDir(A) + ">" +
-          htmlVerso(A, livro.id, cap, v, true) + '</div><div class="col" lang="' + esc(B.idioma) + '"' + atributoDir(B) + ">" +
-          (B.livros[livro.id] ? htmlVerso(B, livro.id, cap, v, true) : "") + "</div></div>");
+        partes.push('<div class="linha" data-v="' + v + '">' + todas.map(function (x) {
+          return '<div class="col" data-sigla="' + esc(x.sigla) + '" lang="' + esc(x.idioma) + '"' + atributoDir(x) + ">" +
+            (x.livros[livro.id] ? htmlVerso(x, livro.id, cap, v, true) : "") + "</div>";
+        }).join("") + "</div>");
       }
       partes.push(titulosFinais(A, livro.id, cap, nA));
       partes.push("</div>");
@@ -451,7 +512,7 @@
     atualizarRodape();
     prefs.ultimo = livro.id + "." + cap;
     // Na primeira vez numa versão com Strong: explica o toque na palavra e no número.
-    if (prefs.strong && !prefs.dicaStrong && ((A && A.strong) || (B && B.strong))) {
+    if (prefs.strong && !prefs.dicaStrong && [A].concat(outras).some(function (x) { return x && x.strong; })) {
       prefs.dicaStrong = true;
       aviso("Toque numa palavra para ver o significado no grego ou no hebraico (Strong). Para selecionar o versículo, toque no número dele.", 9000);
     }
@@ -481,12 +542,12 @@
 
   function titulosFinais(versao, livro, cap, n) {
     var t = versao.titulos && versao.titulos[Refs.chave(livro, cap, n + 1)];
-    return t ? '<h3 class="titulo-sec final">' + htmlTitulo(versao, livro, t) + "</h3>" : "";
+    return t ? '<h3 class="titulo-sec final" data-tv="' + (n + 1) + '">' + htmlTitulo(versao, livro, t) + "</h3>" : "";
   }
 
   function atualizarRodape() {
     // O crédito de cada versão na tela abre a ficha dela em "Sobre e licenças".
-    el.credito.innerHTML = [versaoAtual(), versaoComparada()].filter(Boolean).map(function (v) {
+    el.credito.innerHTML = [versaoAtual()].concat(versoesComparadas()).filter(Boolean).map(function (v) {
       return '<button type="button" class="link" data-sobre-versao="' + esc(v.id) + '" title="Licença e crédito da ' + esc(v.sigla) + '">' +
         esc(v.sigla + ": " + v.licenca.nome) + "</button>";
     }).join(" · ");
@@ -748,15 +809,54 @@
     estado.verbete = { codigo: letra + numero, contexto: contexto || null };
     abrirPainel("verbete", titulo, '<p class="dica">Abrindo o dicionário…</p>');
     var original = contexto && contexto.livro ? Biblia.carregarVersao(letra === "H" ? "wlc" : "tr").catch(function () { return null; }) : Promise.resolve(null);
-    Promise.all([Biblia.carregarLexico(id), original]).then(function (r) {
+    // morfologia do hebraico (OSHB): só quando o clique veio do texto do WLC, com a posição da palavra
+    var temMorf = letra === "H" && contexto && contexto.ordinal != null && temMorfologia(contexto.versao);
+    var morf = temMorf ? Biblia.carregarMorfologia(contexto.versao.id, contexto.livro).catch(function () { return null; }) : Promise.resolve(null);
+    Promise.all([Biblia.carregarLexico(id), original, morf]).then(function (r) {
       var lex = r[0];
       if (estado.painel !== "verbete" || !estado.verbete || estado.verbete.codigo !== letra + numero) return;
+      if (temMorf) {
+        contexto.morfCarregada = !!r[2];
+        contexto.morfCodigo = r[2] ? Morfologia.codigo(r[2], contexto.unidade, contexto.cap, contexto.unidade === "t" ? contexto.tv : contexto.vers, contexto.ordinal) : "";
+      }
       abrirPainel("verbete", titulo, htmlVerbete(lex, letra, numero, contexto), function (corpo) {
         ligarOcorrencias(corpo, letra, numero, contexto);
       });
     }, function (erro) {
       if (estado.painel === "verbete") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + "</p>";
     });
+  }
+
+  /** Onde está a palavra dentro do texto do WLC: título ("t") ou versículo ("v"), e a posição entre as
+      palavras com Strong da mesma unidade (é como a morfologia é guardada). null se não der para saber. */
+  function temMorfologia(versao) {
+    var ficha = versao && Biblia.infoVersao(versao.id);
+    return !!(ficha && ficha.morfologia);
+  }
+
+  function posicaoDaPalavra(palavra, versao) {
+    if (!palavra || !temMorfologia(versao)) return null;
+    var titulo = palavra.closest("h3.titulo-sec, .titulo-original");
+    var lugar = titulo || palavra.closest(".t, .verso-original, .interlinear");
+    if (!lugar || lugar.closest(".verso-traducao")) return null;
+    var ordinal = Array.prototype.indexOf.call(lugar.querySelectorAll(".w"), palavra);
+    if (ordinal < 0) return null;
+    return { unidade: titulo ? "t" : "v", tv: titulo ? +(titulo.getAttribute("data-tv") || 1) : 0, ordinal: ordinal };
+  }
+
+  /** Caixa "Morfologia" do dicionário: código do OSHB, explicação em português e "Como ler este código". */
+  function htmlMorfologia(codigo, versao) {
+    var d = codigo ? Morfologia.descrever(codigo) : null;
+    if (!d) return '<p class="dica morfologia-sem">Esta palavra não tem análise morfológica no OSHB (o casamento com o texto do WLC é automático e nem toda palavra casa).</p>';
+    var itens = d.partes.map(function (p) {
+      return "<li><b dir=\"ltr\">" + esc(p.codigo) + "</b> (" + esc(p.papel) + "): " + esc(p.texto) + ". <span class=\"dica\">" +
+        p.campos.map(function (c) { return "<code>" + esc(c[0]) + "</code> " + esc(c[1]); }).join("; ") + "</span></li>";
+    }).join("");
+    return '<div class="morfologia"><h4>Morfologia</h4>' +
+      '<p class="morf-linha"><code class="morf-codigo" dir="ltr" title="Código do OSHB">' + esc(d.codigo) + '</code> <span class="morf-texto">' + esc(d.texto) + "</span></p>" +
+      '<details class="morf-como"><summary>Como ler este código</summary><p class="dica">A primeira letra é a língua (' + esc(d.lingua) + "). Cada parte, separada por “/”, começa pela classe da palavra; as letras seguintes dependem dela. " +
+      "As partes antes da principal são prefixos (preposição, conjunção, artigo); as depois, sufixos.</p><ul>" + itens + "</ul></details>" +
+      '<p class="dica">Morfologia: Open Scriptures Hebrew Bible (OSHB), CC BY 4.0. Casada com o texto do WLC por versículo e posição; confira no original.</p></div>';
   }
 
   function htmlVerbete(lex, letra, numero, ctx) {
@@ -773,6 +873,7 @@
       partes.push('<p class="verbete-contexto">Em <b>' + esc(Refs.formatar({ livro: ctx.livro, cap: ctx.cap, vers: ctx.vers }, "curto")) +
         "</b> (" + esc(ctx.versao.sigla) + '): “<span lang="' + esc(ctx.versao.idioma) + '"' + atributoDir(ctx.versao) + ">" + esc(ctx.palavra) + "</span>”</p>");
     }
+    if (ctx && ctx.morfCarregada) partes.push(htmlMorfologia(ctx.morfCodigo, ctx.versao));
     if (ctx && ctx.vers && ctx.versao && ctx.versao.strong_automatico) {
       partes.push('<p class="dica aviso-automatico">Na ' + esc(ctx.versao.sigla) + ", a ligação entre a palavra e o número de Strong é <b>automática e aproximada</b> " +
         "(cálculo estatístico entre a tradução e o original). Pode errar: confira no original.</p>");
@@ -892,7 +993,7 @@
 
   /** "Neste versículo, G3056 aparece como": no original e nas versões com Strong já abertas. */
   function htmlCorrespondencias(ctx, codigo) {
-    var ids = [codigo.charAt(0) === "H" ? "wlc" : "tr", prefs.versao, prefs.comparar, ctx.versao && ctx.versao.id, "kjv"];
+    var ids = [codigo.charAt(0) === "H" ? "wlc" : "tr", prefs.versao].concat(idsComparados()).concat([ctx.versao && ctx.versao.id, "kjv"]);
     var vistos = {}, linhas = [];
     ids.forEach(function (id) {
       var v = id && Biblia.versoes[id];
@@ -934,15 +1035,18 @@
     var linha = no.closest("[data-v]");
     var col = no.closest(".col");
     var versao = versaoAtual();
-    if (col && col.parentNode && col.parentNode.lastElementChild === col && versaoComparada()) versao = versaoComparada();
+    if (col) versao = versaoDaColuna(col);
     var palavra = no.classList.contains("sn") ? no.previousElementSibling : no;
     var codigos = no.getAttribute("data-s").split(" ");
     destacarPares(palavra || no, "par");
     estado.voltarPainel = null;
-    abrirVerbete(codigos[0], {
+    var contexto = {
       versao: versao, livro: estado.livro, cap: estado.cap, vers: linha ? +linha.getAttribute("data-v") : 0,
       palavra: palavra ? palavra.textContent : "", codigos: codigos
-    });
+    };
+    var posicao = posicaoDaPalavra(palavra, versao);
+    if (posicao) { contexto.unidade = posicao.unidade; contexto.tv = posicao.tv; contexto.ordinal = posicao.ordinal; }
+    abrirVerbete(codigos[0], contexto);
   }
 
   /** No painel "Original": o mesmo versículo na versão em leitura, quando ela tem números de Strong. */
@@ -1437,7 +1541,7 @@
     var p = alvo.closest("[data-v]");
     var col = alvo.closest(".col");
     var versao = versaoAtual();
-    if (col && col.parentNode && col.parentNode.lastElementChild === col && versaoComparada()) versao = versaoComparada();
+    if (col) versao = versaoDaColuna(col);
     var v = +p.getAttribute("data-v");
     var lista = (versao.notas || {})[Refs.chave(estado.livro, estado.cap, v)] || [];
     var indice = "abcdefghijklmnopqrstuvwxyz".indexOf(alvo.textContent.trim());
@@ -1491,7 +1595,200 @@
     else if (nome === "anotacoes") painelAnotacoes();
     else if (nome === "ajustes") painelAjustes();
     else if (nome === "estudo") painelEstudo();
+    else if (nome === "leitura") painelLeitura();
     else if (nome === "sobre") painelSobre();
+  }
+
+  // ---- Leitura: plano de leitura, últimas passagens e favoritas
+  var ABAS_LEITURA = [["plano", "Plano"], ["recentes", "Recentes"], ["favoritas", "Favoritas"]];
+
+  /** A passagem aberta agora, no formato do endereço do app ("JHN/3" ou "JHN/3/16-18"). */
+  function passagemAtual() {
+    var ref = estado.livro + "/" + estado.cap;
+    if (estado.alvo.length) ref += "/" + Refs.alvoParaHash(estado.alvo, null);
+    return ref;
+  }
+  /** "JHN/3/16-18" -> "Jo 3.16-18". */
+  function rotuloPassagem(ref) {
+    var p = String(ref).split("/"), livro = Livros.porId(p[0]);
+    return livro ? livro.abrev + " " + p[1] + (p[2] ? "." + p[2] : "") : ref;
+  }
+  function nomePassagem(ref) {
+    var p = String(ref).split("/"), livro = Livros.porId(p[0]);
+    return livro ? livro.nome + " " + p[1] + (p[2] ? "." + p[2] : "") : ref;
+  }
+
+  function atualizarEstrela() {
+    if (!el.favoritar) return;
+    var fav = Arm.ehFavorita(passagemAtual());
+    el.favoritar.textContent = fav ? "★" : "☆";
+    el.favoritar.setAttribute("aria-pressed", String(fav));
+    el.favoritar.title = fav ? "Tirar esta passagem das favoritas" : "Marcar esta passagem como favorita";
+    el.favoritar.setAttribute("aria-label", el.favoritar.title);
+  }
+
+  function alternarFavoritaAtual() {
+    var ref = passagemAtual();
+    var ficou;
+    try { ficou = Arm.alternarFavorita(ref); } catch (erro) { aviso(erro.message, 5000); return; }
+    aviso(ficou ? nomePassagem(ref) + " entrou nas favoritas." : nomePassagem(ref) + " saiu das favoritas.", 2800);
+    atualizarEstrela();
+    if (estado.painel === "leitura") painelLeitura();
+  }
+
+  function registrarRecenteAtual() {
+    Arm.registrarRecente(estado.livro + "/" + estado.cap + (estado.alvo.length ? "/" + Refs.alvoParaHash(estado.alvo, null) : ""));
+  }
+
+  function htmlPassagens(lista, vazio, comRemover) {
+    if (!lista.length) return '<p class="dica">' + vazio + "</p>";
+    return '<ul class="lista-passagens">' + lista.map(function (x) {
+      return "<li>" + '<a class="passagem" href="#/' + esc(x.ref) + '" data-passagem="' + esc(x.ref) + '" title="' + esc(nomePassagem(x.ref)) + '">' + esc(rotuloPassagem(x.ref)) + "</a>" +
+        (comRemover ? '<button type="button" class="link tirar-favorita" data-tirar-favorita="' + esc(x.ref) + '" aria-label="Tirar ' + esc(nomePassagem(x.ref)) + ' das favoritas">tirar ★</button>' : "") + "</li>";
+    }).join("") + "</ul>";
+  }
+
+  /** Um trecho do plano como link: capítulo inteiro ou versículos. */
+  function linkTrecho(t) {
+    var ultimo = t.de && !t.ate ? versosNoCapitulo(t.livro, t.cap) : 0;
+    var livro = Livros.porId(t.livro);
+    var texto = livro.abrev + " " + t.cap + (t.de ? "." + t.de + "-" + (t.ate || ultimo || t.de) : "");
+    return '<a class="passagem" href="' + esc(Planos.enderecoDoTrecho(t, ultimo)) + '" data-passagem="' + esc(Planos.enderecoDoTrecho(t, ultimo).slice(2)) + '">' + esc(texto) + "</a>";
+  }
+
+  function dataDoDia(inicio, dia) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(inicio);
+    var d = new Date(+m[1], +m[2] - 1, +m[3] + dia - 1);
+    return d.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+  }
+
+  function htmlPlano() {
+    var id = Planos.plano(prefs.planoAtual) ? prefs.planoAtual : "mcheyne";
+    var seletor = '<div class="seletor-obra" role="group" aria-label="Plano de leitura">' + Planos.PLANOS.map(function (pl) {
+      return '<button type="button" class="botao" data-plano-escolher="' + pl.id + '" aria-pressed="' + (pl.id === id) + '">' + esc(pl.nome) + "</button>";
+    }).join("") + "</div>";
+    var info = Planos.plano(id);
+    var guardado = Arm.obterPlano(id);
+    if (!guardado) {
+      return seletor + "<p>" + esc(info.descricao) + "</p>" +
+        '<p class="dica">O plano começa hoje, no dia 1. O que o senhor marcar como lido fica guardado só neste aparelho e vai na cópia de segurança.</p>' +
+        '<div class="linha-botoes"><button type="button" class="botao-principal" data-plano-comecar="' + id + '">Começar hoje</button></div>' +
+        (id === "mcheyne" ? '<p class="dica">Calendário de Robert Murray M\'Cheyne (1842), de domínio público: duas leituras “em família” e duas “em secreto” por dia.</p>' : "");
+    }
+    var hoje = Planos.diaNaData(guardado.inicio, hojeLocal());
+    var dia = Math.min(Math.max(estado.diaPlano || Math.min(hoje, info.dias), 1), info.dias);
+    var pr = Planos.progresso(id, guardado.lidos);
+    var leituras = Planos.leiturasDoDia(id, dia);
+    var lidas = {};
+    guardado.lidos.forEach(function (k) { lidas[k] = true; });
+    var rotulosMcheyne = ["Família", "Família", "Em secreto", "Em secreto"];
+    var itens = leituras.map(function (l, i) {
+      var marcado = !!lidas[dia + "." + i];
+      return '<li class="leitura-plano' + (marcado ? " lida" : "") + '">' +
+        '<label class="opcao"><input type="checkbox" data-plano-lido="' + dia + "." + i + '"' + (marcado ? " checked" : "") + '> <span class="sr-only">Lido: ' + esc(Planos.rotulo(l)) + "</span></label>" +
+        '<span class="trechos">' + (id === "mcheyne" ? '<small class="dica">' + rotulosMcheyne[i] + "</small> " : "") +
+        Planos.trechos(l).map(linkTrecho).join(" ") + "</span></li>";
+    }).join("");
+    var tudo = leituras.every(function (_, i) { return lidas[dia + "." + i]; });
+    var aviso1 = dia === hoje ? "hoje" : dia < hoje ? (hoje - dia) + (hoje - dia === 1 ? " dia atrás" : " dias atrás") : "";
+    var barra = '<div class="progresso" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pr.percentual + '" aria-label="Progresso do plano"><span style="width:' + pr.percentual + '%"></span></div>';
+    return seletor +
+      '<p class="plano-resumo"><b>' + pr.percentual + '% lido</b> · ' + pr.leituras + " de " + pr.total + " leituras · " +
+      pr.diasCompletos + (pr.diasCompletos === 1 ? " dia completo" : " dias completos") + "</p>" + barra +
+      '<div class="dia-plano" role="group" aria-label="Dia do plano">' +
+      '<button type="button" class="seta" data-plano-dia="-1" aria-label="Dia anterior"' + (dia <= 1 ? " disabled" : "") + '>‹</button>' +
+      '<div class="dia-titulo"><strong id="plano-dia-titulo">Dia ' + dia + " de " + info.dias + '</strong><small>' + esc(dataDoDia(guardado.inicio, dia)) + (aviso1 ? " · " + aviso1 : "") + "</small></div>" +
+      '<button type="button" class="seta" data-plano-dia="1" aria-label="Dia seguinte"' + (dia >= info.dias ? " disabled" : "") + '>›</button></div>' +
+      '<ul class="leituras-do-dia">' + itens + "</ul>" +
+      '<div class="linha-botoes">' +
+      '<button type="button" class="botao' + (tudo ? "" : "-principal") + '" data-plano-dia-todo="' + dia + '">' + (tudo ? "Desmarcar o dia" : "Marcar o dia todo como lido") + "</button>" +
+      (dia !== Math.min(hoje, info.dias) ? '<button type="button" class="botao" data-plano-ir-hoje>Ir para hoje (dia ' + Math.min(hoje, info.dias) + ")</button>" : "") +
+      (pr.primeiroPendente && pr.primeiroPendente !== dia ? '<button type="button" class="botao" data-plano-dia-ir="' + pr.primeiroPendente + '">Primeiro dia pendente (' + pr.primeiroPendente + ")</button>" : "") +
+      "</div>" +
+      (pr.diasCompletos === info.dias ? '<p class="plano-fim">Plano concluído. Graças a Deus!</p>' : "") +
+      '<details class="ajuda"><summary>Recomeçar ou parar este plano</summary>' +
+      '<p class="dica">Recomeçar apaga o que foi marcado e volta ao dia 1, com início hoje. Parar apaga o plano e o que foi marcado.</p>' +
+      '<div class="linha-botoes"><button type="button" class="botao" data-plano-recomecar="' + id + '">Recomeçar hoje</button>' +
+      '<button type="button" class="botao" data-plano-parar="' + id + '">Parar o plano</button></div>' +
+      '<p class="dica" id="plano-confirmar" role="status"></p></details>';
+  }
+
+  function painelLeitura(aba) {
+    if (aba) prefs.abaLeitura = aba;
+    var atual = prefs.abaLeitura;
+    if (!ABAS_LEITURA.some(function (a) { return a[0] === atual; })) atual = prefs.abaLeitura = "plano";
+    var abas = '<div class="abas" role="tablist" aria-label="Leitura">' + ABAS_LEITURA.map(function (a) {
+      return '<button type="button" role="tab" class="aba" data-aba-leitura="' + a[0] + '" aria-selected="' + (a[0] === atual) + '">' + a[1] + "</button>";
+    }).join("") + "</div>";
+    var corpo;
+    if (atual === "plano") corpo = htmlPlano();
+    else if (atual === "recentes") {
+      var rec = Arm.listarRecentes();
+      corpo = '<p class="dica">As últimas passagens que o senhor abriu, guardadas só neste aparelho.</p>' +
+        htmlPassagens(rec, "Nenhuma passagem ainda. Conforme o senhor ler, elas aparecem aqui.", false) +
+        (rec.length ? '<div class="linha-botoes"><button type="button" class="botao" data-limpar-recentes>Limpar a lista</button></div>' : "");
+    } else {
+      corpo = '<p class="dica">Toque na estrela ☆ ao lado do título para guardar a passagem aberta (com os versículos destacados, se houver).</p>' +
+        htmlPassagens(Arm.listarFavoritas(), "Nenhuma favorita ainda.", true);
+    }
+    abrirPainel("leitura", "Leitura", abas + '<div id="corpo-leitura">' + corpo + "</div>", function (c) {
+      var ativa = c.querySelector('[role="tab"][aria-selected="true"]');
+      if (ativa && document.activeElement === document.body) ativa.focus({ preventScroll: true });
+    });
+  }
+
+  /** Cliques do painel Leitura. Devolve true se tratou o clique. */
+  function cliqueLeitura(alvo) {
+    var b;
+    if ((b = alvo.closest("[data-aba-leitura]"))) { painelLeitura(b.getAttribute("data-aba-leitura")); return true; }
+    if ((b = alvo.closest("[data-plano-escolher]"))) { prefs.planoAtual = b.getAttribute("data-plano-escolher"); estado.diaPlano = 0; salvarPrefs(); painelLeitura(); return true; }
+    if ((b = alvo.closest("[data-plano-comecar]"))) {
+      Arm.iniciarPlano(b.getAttribute("data-plano-comecar"), hojeLocal());
+      estado.diaPlano = 0;
+      painelLeitura();
+      aviso("Plano começado: dia 1 é hoje.", 3500);
+      return true;
+    }
+    if ((b = alvo.closest("[data-plano-dia]"))) { estado.diaPlano = (estado.diaPlano || diaDeHoje()) + (+b.getAttribute("data-plano-dia")); painelLeitura(); return true; }
+    if ((b = alvo.closest("[data-plano-dia-ir]"))) { estado.diaPlano = +b.getAttribute("data-plano-dia-ir"); painelLeitura(); return true; }
+    if (alvo.closest("[data-plano-ir-hoje]")) { estado.diaPlano = 0; painelLeitura(); return true; }
+    if ((b = alvo.closest("[data-plano-dia-todo]"))) {
+      var dia = +b.getAttribute("data-plano-dia-todo"), id = prefs.planoAtual;
+      var lidos = (Arm.obterPlano(id) || { lidos: [] }).lidos;
+      var n = Planos.leiturasDoDia(id, dia).length;
+      var todos = Planos.leiturasDoDia(id, dia).every(function (_, i) { return lidos.indexOf(dia + "." + i) !== -1; });
+      Arm.marcarDia(id, dia, n, !todos);
+      painelLeitura();
+      return true;
+    }
+    if ((b = alvo.closest("[data-plano-recomecar], [data-plano-parar]"))) {
+      var parar = b.hasAttribute("data-plano-parar");
+      var pedido = el.painelCorpo.querySelector("#plano-confirmar");
+      if (b.getAttribute("data-confirmar") !== "1") {
+        b.setAttribute("data-confirmar", "1");
+        b.textContent = parar ? "Confirmar: parar o plano" : "Confirmar: recomeçar";
+        pedido.textContent = "Tem certeza? Toque de novo para " + (parar ? "apagar o plano e o que foi marcado." : "voltar ao dia 1 e apagar o que foi marcado.");
+        return true;
+      }
+      var pid = b.getAttribute(parar ? "data-plano-parar" : "data-plano-recomecar");
+      if (parar) Arm.apagarPlano(pid); else Arm.iniciarPlano(pid, hojeLocal());
+      estado.diaPlano = 0;
+      painelLeitura();
+      aviso(parar ? "Plano parado." : "Plano recomeçado: dia 1 é hoje.", 3500);
+      return true;
+    }
+    if (alvo.closest("[data-limpar-recentes]")) { Arm.limparRecentes(); painelLeitura(); return true; }
+    if ((b = alvo.closest("[data-tirar-favorita]"))) { Arm.alternarFavorita(b.getAttribute("data-tirar-favorita")); painelLeitura(); atualizarEstrela(); return true; }
+    if ((b = alvo.closest("a[data-passagem]"))) {
+      // o link já leva ao endereço; no celular o painel sai da frente do texto
+      if (ehCelular()) fecharPainel();
+      return false;
+    }
+    return false;
+  }
+  function diaDeHoje() {
+    var g = Arm.obterPlano(prefs.planoAtual);
+    return g ? Math.min(Planos.diaNaData(g.inicio, hojeLocal()), Planos.DIAS) : 1;
   }
 
   // ---- Livros
@@ -1534,6 +1831,7 @@
       opcao("todas", "Todas as palavras", ultima.modo) + opcao("qualquer", "Qualquer palavra", ultima.modo) + opcao("frase", "Frase exata", ultima.modo) +
       '</select></label><label>Onde <select id="busca-onde">' +
       opcao("toda", "Bíblia toda", ultima.onde) + opcao("AT", "Antigo Testamento", ultima.onde) + opcao("NT", "Novo Testamento", ultima.onde) + opcao("livro", "Só no livro atual", ultima.onde) +
+      '<optgroup label="Grupos de livros">' + Livros.GRUPOS.map(function (g) { return opcao("g:" + g.id, g.nome, ultima.onde); }).join("") + "</optgroup>" +
       '</select></label></div>' +
       '<div class="linha-campos"><label>Procurar em <select id="busca-em">' +
       opcao("versao", "Esta versão (" + esc(A ? A.sigla : "") + ")", ultima.em || "versao") + opcao("todas", "Todas as versões", ultima.em || "versao") +
@@ -1596,9 +1894,7 @@
     }
     var consulta = Busca.analisarConsulta(texto, modo);
     if (!consulta.positivos.length) { saida.innerHTML = '<p class="dica">Digite pelo menos uma palavra.</p>'; return; }
-    var livros = [];
-    if (onde === "AT" || onde === "NT") livros = Livros.LIVROS.filter(function (l) { return l.testamento === onde; }).map(function (l) { return l.id; });
-    else if (onde === "livro") livros = [estado.livro];
+    var livros = Livros.livrosDoFiltro(onde, estado.livro);
 
     if (!estado.indices[A.id]) {
       saida.innerHTML = '<p class="dica">Preparando a busca (só na primeira vez)…</p>';
@@ -1653,9 +1949,7 @@
   /** Busca a consulta em cada versão, uma de cada vez, e mostra os grupos à medida que ficam prontos. */
   function buscarTodasVersoes(saida, consulta, texto, onde) {
     var id = estado.buscaGrupo = (estado.buscaGrupo || 0) + 1;
-    var livros = [];
-    if (onde === "AT" || onde === "NT") livros = Livros.LIVROS.filter(function (l) { return l.testamento === onde; }).map(function (l) { return l.id; });
-    else if (onde === "livro") livros = [estado.livro];
+    var livros = Livros.livrosDoFiltro(onde, estado.livro);
     var expressao = Busca.expressaoDestaque(consulta);
     estado.expressaoBuscaPendente = expressao;
     var grupos = [], semResultado = [], falhas = [];
@@ -1825,7 +2119,7 @@
       '<form class="novo-caderno" id="form-caderno-nota" hidden><input type="text" id="nome-caderno-nota" maxlength="' + TAMANHO_NOME_CADERNO + '" placeholder="Nome do caderno (ex.: Sermões)" aria-label="Nome do novo caderno">' +
       '<button type="submit" class="botao">Criar</button></form>' +
       '<label for="texto-nota">Sua anotação em “<span id="nome-caderno-ativo"></span>” (fica só neste aparelho)</label>' +
-      '<textarea id="texto-nota" rows="9"></textarea>' +
+      '<textarea id="texto-nota" rows="9" placeholder="Escreva sua anotação. Use #etiquetas (por exemplo, #graça) para achá-la depois."></textarea>' +
       '<div class="linha-botoes"><button type="button" class="botao-principal" id="salvar-nota">Salvar</button>' +
       '<button type="button" class="botao" id="apagar-nota">Apagar nota</button></div>',
       function (corpo) {
@@ -1898,26 +2192,50 @@
   }
 
   // ---- Anotações (lista, cópia de segurança)
+  /** Textos para achar uma nota pela referência: "Jo 3.16 João 3.16 JHN.3.16". */
+  function textosDaReferencia(chave) {
+    var r = Refs.deChave(chave), l = Livros.porId(r.livro);
+    return l ? l.abrev + " " + r.cap + "." + r.vers + " " + l.nome + " " + r.cap + "." + r.vers + " " + chave : chave;
+  }
+  function textoContaNotas(achadas, total, buscando) { return buscando ? achadas + " de " + total : String(total); }
+  function htmlEtiquetas(notas) {
+    var etiquetas = Busca.etiquetasDasNotas(notas).slice(0, 16);
+    if (!etiquetas.length) return '<p class="dica">Dica: escreva #etiquetas dentro da nota (por exemplo, #graça) e busque por elas aqui.</p>';
+    var atual = " " + Texto.normalizar(estado.buscaNotas || "") + " ";
+    return etiquetas.map(function (e) {
+      var ativa = atual.indexOf(" #" + Texto.normalizar(e.etiqueta) + " ") !== -1;
+      return '<button type="button" class="etiqueta' + (ativa ? " ativa" : "") + '" data-etiqueta="' + esc(e.etiqueta) + '" aria-pressed="' + ativa + '">#' + esc(e.etiqueta) + " <small>" + e.n + "</small></button>";
+    }).join(" ");
+  }
+  function htmlListaNotas(notas, itemNota, buscando) {
+    if (notas.length) return '<ul class="lista-resultados">' + notas.map(itemNota).join("") + "</ul>";
+    return '<p class="dica">' + (buscando ? "Nenhuma nota encontrada. Tente menos palavras, ou procure por referência (Jo 3.16) ou #etiqueta."
+      : prefs.filtroCaderno ? "Nenhuma nota neste caderno." : "Selecione um versículo e toque em “Anotar”.") + "</p>";
+  }
+
   function painelAnotacoes() {
     var cadernos = Arm.listarCadernos();
     var nomes = {};
     cadernos.forEach(function (c) { nomes[c.id] = c.nome; });
     if (prefs.filtroCaderno && !nomes[prefs.filtroCaderno]) prefs.filtroCaderno = "";
     var variosCadernos = cadernos.length > 1;
-    var notas = Arm.listarNotas(prefs.filtroCaderno).sort(function (a, b) { return (b.atualizada || "").localeCompare(a.atualizada || ""); });
+    var todasAsNotas = Arm.listarNotas(prefs.filtroCaderno).sort(function (a, b) { return (b.atualizada || "").localeCompare(a.atualizada || ""); });
+    var notas = Busca.filtrarNotas(todasAsNotas, estado.buscaNotas || "", textosDaReferencia);
+    var buscandoNotas = !!(estado.buscaNotas || "").trim();
     var marcadores = Arm.listarMarcadores();
     var destaques = Arm.listarDestaques();
     var item = function (chave, extra) {
       var r = Refs.deChave(chave);
       return '<li><button type="button" class="resultado" data-ir="' + esc(chave) + '"><span class="ref">' + esc(Refs.formatar(r, "curto")) + "</span> " + extra + "</button></li>";
     };
+    var limiteNota = buscandoNotas ? 300 : 140;   // buscando, mostra um pouco mais para ver onde a palavra está
     // Nota: tocar leva ao versículo; o ✎ ao lado abre a nota no caderno dela.
     var itemNota = function (n) {
       var ref = Refs.formatar(Refs.deChave(n.chave), "curto");
       var nomeCaderno = nomes[n.caderno] || "";
       return '<li class="item-nota"><button type="button" class="resultado" data-ir="' + esc(n.chave) + '"><span class="ref">' + esc(ref) + "</span> " +
         (variosCadernos ? '<span class="etiqueta-caderno">' + esc(nomeCaderno) + "</span> " : "") +
-        esc(n.texto.length > 140 ? n.texto.slice(0, 140) + "…" : n.texto) + " <small>" + esc(dataCurta(n.atualizada)) + "</small></button>" +
+        esc(n.texto.length > limiteNota ? n.texto.slice(0, limiteNota) + "…" : n.texto) + " <small>" + esc(dataCurta(n.atualizada)) + "</small></button>" +
         '<button type="button" class="botao-editar" data-editar-nota="' + esc(n.chave) + '" data-caderno="' + esc(n.caderno) + '" title="Editar esta nota"' +
         ' aria-label="Editar a nota de ' + esc(ref) + (variosCadernos ? " em " + esc(nomeCaderno) : "") + '">✎</button></li>';
     };
@@ -1954,9 +2272,13 @@
       (copia.atrasada ? '<div class="alerta-copia" id="alerta-copia"><p><b>Hora de guardar uma cópia.</b> ' + esc(situacao) + "</p>" +
         '<button type="button" class="botao-principal" id="exportar-agora">Baixar minhas anotações</button></div>' : "") +
       indice +
-      '<h3 id="anotacoes-notas">Notas (' + notas.length + ")</h3>" + filtro +
-      (notas.length ? '<ul class="lista-resultados">' + notas.map(itemNota).join("") + "</ul>"
-        : '<p class="dica">' + (prefs.filtroCaderno ? "Nenhuma nota neste caderno." : "Selecione um versículo e toque em “Anotar”.") + "</p>") +
+      '<h3 id="anotacoes-notas">Notas (<span id="conta-notas">' + textoContaNotas(notas.length, todasAsNotas.length, buscandoNotas) + "</span>)</h3>" +
+      (todasAsNotas.length ? '<form class="busca-notas" id="form-busca-notas" role="search" aria-label="Buscar nas minhas notas">' +
+        '<label for="busca-notas" class="sr-only">Buscar nas minhas notas</label>' +
+        '<input id="busca-notas" type="search" value="' + esc(estado.buscaNotas || "") + '" placeholder="Buscar nas notas: palavra, referência ou #etiqueta" autocomplete="off" enterkeyhint="search"></form>' +
+        '<div id="etiquetas-notas" class="etiquetas-notas">' + htmlEtiquetas(todasAsNotas) + "</div>" : "") +
+      filtro +
+      '<div id="lista-notas">' + htmlListaNotas(notas, itemNota, buscandoNotas) + "</div>" +
       secaoCadernos + secaoListas +
       '<h3 id="anotacoes-marcadores">Marcadores (' + marcadores.length + ")</h3>" +
       (marcadores.length ? '<ul class="lista-resultados">' + marcadores.map(function (m) { return item(m.chave, "<small>" + esc(dataCurta(m.criado)) + "</small>"); }).join("") + "</ul>"
@@ -1965,7 +2287,7 @@
       (destaques.length ? '<ul class="lista-resultados">' + destaques.sort(function (a, b) { return a.chave.localeCompare(b.chave); }).map(function (d) {
         return item(d.chave, '<span class="bolinha cor-' + esc(d.cor) + '"></span>');
       }).join("") + "</ul>" : '<p class="dica">Selecione versículos e escolha uma cor.</p>') +
-      '<h3 id="anotacoes-copia">Cópia de segurança</h3><p class="dica">Suas anotações (notas, cadernos, listas, marcadores e destaques) ficam <b>só neste aparelho</b>. Guarde uma cópia ou passe para outro aparelho:</p>' +
+      '<h3 id="anotacoes-copia">Cópia de segurança</h3><p class="dica">Suas anotações (notas, cadernos, listas, marcadores, destaques, favoritas, últimas passagens e plano de leitura) ficam <b>só neste aparelho</b>. Guarde uma cópia ou passe para outro aparelho:</p>' +
       '<p class="dica" id="situacao-copia"' + (situacao ? "" : " hidden") + ">" + esc(situacao) + "</p>" +
       '<div class="linha-botoes"><button type="button" class="botao" id="exportar">Baixar minhas anotações</button>' +
       '<label class="botao" for="importar">Restaurar de um arquivo</label><input type="file" id="importar" accept=".json,application/json" class="sr-only"></div>' +
@@ -1974,6 +2296,31 @@
       var seletor = corpo.querySelector("#filtro-caderno");
       if (seletor) seletor.addEventListener("change", function () { prefs.filtroCaderno = seletor.value; salvarPrefs(); painelAnotacoes(); });
       ligarCadernos(corpo.querySelector("#area-cadernos"), cadernos);
+      var campoNotas = corpo.querySelector("#busca-notas");
+      if (campoNotas) {
+        var atualizarNotas = function () {
+          estado.buscaNotas = campoNotas.value;
+          var buscando = !!campoNotas.value.trim();
+          var achadas = Busca.filtrarNotas(todasAsNotas, campoNotas.value, textosDaReferencia);
+          limiteNota = buscando ? 300 : 140;
+          corpo.querySelector("#lista-notas").innerHTML = htmlListaNotas(achadas, itemNota, buscando);
+          corpo.querySelector("#conta-notas").textContent = textoContaNotas(achadas.length, todasAsNotas.length, buscando);
+          corpo.querySelector("#etiquetas-notas").innerHTML = htmlEtiquetas(todasAsNotas);
+        };
+        campoNotas.addEventListener("input", atualizarNotas);
+        corpo.querySelector("#form-busca-notas").addEventListener("submit", function (e) { e.preventDefault(); });
+        corpo.querySelector("#etiquetas-notas").addEventListener("click", function (e) {
+          var b = e.target.closest("[data-etiqueta]");
+          if (!b) return;
+          var tag = "#" + b.getAttribute("data-etiqueta");
+          var partes = campoNotas.value.split(/\s+/).filter(Boolean);
+          var norm = Texto.normalizar(tag);
+          var i = partes.findIndex(function (p) { return Texto.normalizar(p) === norm; });
+          if (i === -1) partes.push(tag); else partes.splice(i, 1);
+          campoNotas.value = partes.join(" ");
+          atualizarNotas();
+        });
+      }
       corpo.querySelector("#form-nova-lista").addEventListener("submit", function (e) {
         e.preventDefault();
         var id;
@@ -2146,7 +2493,7 @@
 
   /** Quantos versículos tem o capítulo: pela versão atual ou, se ela não tiver o livro, por outra já carregada. */
   function versosNoCapitulo(livro, cap) {
-    var candidatas = [versaoAtual(), versaoComparada()].concat(Object.keys(Biblia.versoes).map(function (k) { return Biblia.versoes[k]; }));
+    var candidatas = [versaoAtual()].concat(versoesComparadas()).concat(Object.keys(Biblia.versoes).map(function (k) { return Biblia.versoes[k]; }));
     for (var i = 0; i < candidatas.length; i++) {
       var dados = candidatas[i] && candidatas[i].livros[livro];
       if (dados && dados.caps[cap - 1]) return dados.caps[cap - 1].length;
@@ -2414,10 +2761,12 @@
     else if (c.versiculos) partes.push(textoVersiculos(c.versiculos) + " em listas");
     if (c.marcadores) partes.push(c.marcadores + (c.marcadores === 1 ? " marcador" : " marcadores"));
     if (c.destaques) partes.push(c.destaques + (c.destaques === 1 ? " destaque" : " destaques"));
+    if (c.favoritas) partes.push(c.favoritas + (c.favoritas === 1 ? " passagem favorita" : " passagens favoritas"));
+    if (c.lidos) partes.push(c.lidos + (c.lidos === 1 ? " leitura de plano marcada" : " leituras de plano marcadas"));
     if (!partes.length) return "nenhuma anotação";
     return partes.length === 1 ? partes[0] : partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1];
   }
-  function semItens(c) { return !c.notas && !c.cadernos && !c.listas && !c.versiculos && !c.marcadores && !c.destaques; }
+  function semItens(c) { return !c.notas && !c.cadernos && !c.listas && !c.versiculos && !c.marcadores && !c.destaques && !c.favoritas && !c.lidos; }
 
   /** Antes de restaurar: mostra o que tem no arquivo e o que vai mudar, e deixa escolher juntar ou substituir. */
   function mostrarRestauracao(corpo, texto) {
@@ -2447,6 +2796,7 @@
       painelAnotacoes();
       redesenharNoLugar();
       atualizarRoteiro();   // a lista em leitura pode ter mudado ou sumido
+      atualizarEstrela();
     };
     caixa.querySelector("#restaurar-juntar").addEventListener("click", function () {
       var c;
@@ -2641,7 +2991,10 @@
       .concat(Biblia.dicionarios.map(function (d) { return d.arquivo; }))
       .concat(Biblia.obras.map(function (o) { return o.arquivo; }))
       .concat(Biblia.arquivoIndiceProvas() ? [Biblia.arquivoIndiceProvas()] : [])
-      .concat(Biblia.fichaReferencias() ? Object.keys(Biblia.fichaReferencias().arquivos).map(function (l) { return Biblia.fichaReferencias().arquivos[l]; }) : []);
+      .concat(Biblia.fichaReferencias() ? Object.keys(Biblia.fichaReferencias().arquivos).map(function (l) { return Biblia.fichaReferencias().arquivos[l]; }) : [])
+      .concat(Biblia.catalogo.reduce(function (lista, v) {
+        return v.morfologia ? lista.concat(Object.keys(v.morfologia.arquivos).map(function (l) { return v.morfologia.arquivos[l]; })) : lista;
+      }, []));
     var feitos = 0;
     botao.disabled = true;
     arquivos.reduce(function (anterior, arquivo) {
@@ -2676,6 +3029,7 @@
         "<p><b>Fonte do texto digital:</b> " + (v.fonte_url ? '<a href="' + esc(v.fonte_url) + '" target="_blank" rel="noopener">' + esc(v.fonte) + "</a>" : esc(v.fonte)) + "</p>" +
         (v.paragrafos_origem ? "<p><b>Parágrafos:</b> " + esc(v.paragrafos_origem) + "</p>" : "") +
         (v.strong ? "<p><b>Números de Strong:</b> " + esc(v.strong_credito || "sim") + "</p>" : "") +
+        (v.morfologia ? "<p><b>Morfologia:</b> " + esc(v.morfologia.credito) + "</p>" : "") +
         (v.versificacao_credito ? "<p><b>Numeração dos versículos:</b> " + esc(v.versificacao_credito) + "</p>" : "") +
         (v.vermelho_origem ? "<p><b>Palavras de Jesus em vermelho:</b> " + esc(v.vermelho_origem) + "</p>" : "") +
         "<p class=\"dica\">O conteúdo do texto não foi alterado: ele só foi convertido para o formato deste aplicativo.</p></article>";
@@ -2751,7 +3105,8 @@
 
     el.selVersao.addEventListener("change", function () {
       prefs.versao = el.selVersao.value;
-      if (prefs.comparar === prefs.versao) { prefs.comparar = ""; el.selComparar.value = ""; }
+      limparComparadas();
+      sincronizarSeletores();
       salvarPrefs();
       carregarNecessarias().then(function () {
         // Versão só com AT (hebraico) ou só com NT (grego): vai para um livro que ela tem.
@@ -2767,11 +3122,29 @@
         desenhar();
       }, function (e) { aviso(e.message); });
     });
-    el.selComparar.addEventListener("change", function () {
-      prefs.comparar = el.selComparar.value === prefs.versao ? "" : el.selComparar.value;
-      el.selComparar.value = prefs.comparar;
-      salvarPrefs();
-      carregarNecessarias().then(desenhar, function (e) { aviso(e.message); });
+    el.favoritar.addEventListener("click", alternarFavoritaAtual);
+    el.alternarVersoes.addEventListener("click", alternarVersoes);
+    el.painelCorpo.addEventListener("change", function (e) {
+      var caixa = e.target.closest && e.target.closest("[data-plano-lido]");
+      if (!caixa) return;
+      var p = caixa.getAttribute("data-plano-lido").split(".");
+      Arm.marcarLeitura(prefs.planoAtual, +p[0], +p[1], caixa.checked);
+      var foco = caixa.getAttribute("data-plano-lido");
+      painelLeitura();
+      var de_novo = el.painelCorpo.querySelector('[data-plano-lido="' + foco + '"]');
+      if (de_novo) de_novo.focus({ preventScroll: true });
+    });
+    // Comparar: até 3 versões ao lado da que está em leitura (4 colunas). Os seletores seguem a ordem das colunas.
+    [el.selComparar, el.selComparar2, el.selComparar3].forEach(function (sel) {
+      sel.addEventListener("change", function () {
+        var escolhidas = [el.selComparar.value, el.selComparar2.value, el.selComparar3.value];
+        prefs.comparar = escolhidas[0];
+        prefs.maisComparar = escolhidas.slice(1);
+        limparComparadas();
+        sincronizarSeletores();
+        salvarPrefs();
+        carregarNecessarias().then(desenhar, function (e) { aviso(e.message); });
+      });
     });
 
     document.addEventListener("click", function (e) {
@@ -2796,6 +3169,7 @@
       var abrirLista = alvo.closest("[data-abrir-lista]");
       if (abrirLista) { painelLista(abrirLista.getAttribute("data-abrir-lista")); return; }
       if (alvo.closest("[data-voltar-anotacoes]")) { painelAnotacoes(); mostrarFicha("anotacoes-listas"); return; }
+      if (estado.painel === "leitura" && cliqueLeitura(alvo)) return;
       var botaoPainel = alvo.closest("[data-painel]");
       if (botaoPainel) { abrirPainelPorNome(botaoPainel.getAttribute("data-painel")); return; }
       var editarNota = alvo.closest("[data-editar-nota]");
@@ -2819,10 +3193,9 @@
         if (versaoDoResultado && versaoDoResultado !== prefs.versao && Biblia.infoVersao(versaoDoResultado)) {
           // resultado de outra versão: passa a ler nela (a comparação, se igual, sai)
           prefs.versao = versaoDoResultado;
-          if (prefs.comparar === prefs.versao) prefs.comparar = "";
+          limparComparadas();
           salvarPrefs();
-          el.selVersao.value = prefs.versao;
-          el.selComparar.value = prefs.comparar;
+          sincronizarSeletores();
         }
         var deBusca = !!alvo.closest(".resultado-busca");
         if (deBusca) estado.expressaoBusca = estado.expressaoBuscaPendente || null;
@@ -2868,10 +3241,13 @@
         }
         var daTraducao = !!palavraOriginal.closest(".verso-traducao");
         estado.voltarPainel = function () { abrirOriginal(o.livro, o.cap, o.vers); };
-        abrirVerbete(palavraOriginal.getAttribute("data-s").split(" ")[0], {
+        var contextoO = {
           versao: daTraducao ? versaoAtual() : o.versao, livro: o.livro, cap: o.cap, vers: o.vers,
           palavra: textoPalavra, codigos: palavraOriginal.getAttribute("data-s").split(" ")
-        });
+        };
+        var posicaoO = daTraducao ? null : posicaoDaPalavra(palavraNo, o.versao);
+        if (posicaoO) { contextoO.unidade = posicaoO.unidade; contextoO.tv = posicaoO.unidade === "t" ? o.vers : 0; contextoO.ordinal = posicaoO.ordinal; }
+        abrirVerbete(palavraOriginal.getAttribute("data-s").split(" ")[0], contextoO);
         return;
       }
       var prova = alvo.closest(".prova");
@@ -3021,8 +3397,8 @@
         prefs.strongNumeros = !prefs.strongNumeros;
         salvarPrefs();
         redesenharNoLugar();
-        var A = versaoAtual(), B = versaoComparada();
-        aviso(!(A && A.strong) && !(B && B.strong) ? "A " + (A ? A.sigla : "versão") + " não tem números de Strong. Use KJV, RV1909, TR ou WLC."
+        var A = versaoAtual(), B = versoesComparadas().filter(function (x) { return x.strong; })[0];
+        aviso(!(A && A.strong) && !B ? "A " + (A ? A.sigla : "versão") + " não tem números de Strong. Use KJV, RV1909, TR ou WLC."
           : prefs.strongNumeros ? "Números de Strong visíveis" : "Números de Strong ocultos");
         if (estado.painel === "ajustes") painelAjustes();
       }
@@ -3040,7 +3416,7 @@
   function iniciar() {
     el = {
       leitura: $("#leitura"), tituloCap: $("#titulo-cap"), capAnterior: $("#cap-anterior"), capSeguinte: $("#cap-seguinte"),
-      selVersao: $("#sel-versao"), selComparar: $("#sel-comparar"), formIr: $("#form-ir"), campoIr: $("#campo-ir"),
+      selVersao: $("#sel-versao"), alternarVersoes: $("#alternar-versoes"), selComparar: $("#sel-comparar"), selComparar2: $("#sel-comparar2"), selComparar3: $("#sel-comparar3"), favoritar: $("#favoritar"), formIr: $("#form-ir"), campoIr: $("#campo-ir"),
       painel: $("#painel"), painelTitulo: $("#painel-titulo"), painelCorpo: $("#painel-corpo"), fecharPainel: $("#fechar-painel"),
       barraSelecao: $("#barra-selecao"), selInfo: $("#sel-info"), aviso: $("#aviso"), credito: $("#credito"),
       nota: $("#nota-rodape"), notaTexto: $("#nota-rodape-texto"), fecharNota: $("#fechar-nota"),
@@ -3064,9 +3440,15 @@
     // Links podem escolher as versões: index.html?versao=blivre&comparar=kjv#/JHN/3/16
     var parametros = new URLSearchParams(location.search);
     if (parametros.has("versao") && Biblia.infoVersao(parametros.get("versao"))) prefs.versao = parametros.get("versao");
-    if (parametros.has("comparar")) prefs.comparar = parametros.get("comparar");
+    if (parametros.has("comparar")) {   // ?comparar=kjv ou ?comparar=kjv,arc1911a,rv1909 (até 3)
+      var pedidas = parametros.get("comparar").split(",").filter(function (id) { return Biblia.infoVersao(id); });
+      prefs.comparar = pedidas[0] || "";
+      prefs.maisComparar = pedidas.slice(1);
+    }
     if (!Biblia.infoVersao(prefs.versao)) prefs.versao = Biblia.catalogo[0].id;
-    if (prefs.comparar && (!Biblia.infoVersao(prefs.comparar) || prefs.comparar === prefs.versao)) prefs.comparar = "";
+    prefs.maisComparar = (Array.isArray(prefs.maisComparar) ? prefs.maisComparar : []).filter(function (id) { return Biblia.infoVersao(id); });
+    if (prefs.comparar && !Biblia.infoVersao(prefs.comparar)) prefs.comparar = "";
+    limparComparadas();
     montarSeletoresVersao();
     ligarEventos();
     atualizarRoteiro();   // a leitura em sequência continua de onde parou

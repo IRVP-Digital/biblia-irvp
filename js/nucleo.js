@@ -11,6 +11,7 @@
   var catalogo = [];
   var dicionarios = [];   // fichas dos dicionários de Strong (vêm do data/catalogo.js)
   var referencias = {};   // referências cruzadas já carregadas: {"JHN": {"3.16": "ROM.5.8|..."}}
+  var morfologia = {};    // morfologia do hebraico já carregada: {"GEN": {c, v, t}}
   var fichaReferencias = null;   // licença, crédito e arquivos das referências (vem do data/catalogo.js)
   var obras = [];         // fichas das obras de estudo (confissões, catecismos...), do data/catalogo.js
   var obrasCarregadas = {};
@@ -145,6 +146,21 @@
       var arquivo = fichaReferencias && fichaReferencias.arquivos && fichaReferencias.arquivos[livro];
       if (!arquivo) return Promise.resolve({});
       return carregarArquivo("ref:" + livro, arquivo, "as referências cruzadas");
+    },
+
+    /** Morfologia do hebraico (OSHB): um arquivo por livro, ver ferramentas/morfologia_oshb.py. */
+    registrarMorfologia: function (livro, dados) {
+      morfologia[livro] = dados;
+      avisarEspera("morf:" + livro, dados);
+    },
+
+    /** Carrega a morfologia de um livro (para a versão `versaoId`). Promise com {c, v, t}, ou null se não houver. */
+    carregarMorfologia: function (versaoId, livro) {
+      if (morfologia[livro]) return Promise.resolve(morfologia[livro]);
+      var info = Biblia.infoVersao(versaoId);
+      var arquivo = info && info.morfologia && info.morfologia.arquivos && info.morfologia.arquivos[livro];
+      if (!arquivo) return Promise.resolve(null);
+      return carregarArquivo("morf:" + livro, arquivo, "a morfologia");
     },
 
     registrarLexico: function (dados) {

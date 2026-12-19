@@ -214,7 +214,51 @@ Biblia.registrarCatalogo([
   "strong_automatico": false,
   "versificacao_credito": "Numeração dos versículos ajustada à das nossas Bíblias com a tabela TVTMS (Translators Versification Traditions with Methodology for Standardisation), dados de Tyndale House (Cambridge) e STEPBible.org, licença Creative Commons Atribuição 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Fonte: https://STEPBible.github.io/STEPBible-Data. Mudança feita no app: só os números (o texto hebraico não muda); os títulos dos Salmos, que no hebraico são o versículo 1, aparecem como título; onde o número do hebraico é outro, ele aparece pequeno ao lado.",
   "vermelho": "",
-  "vermelho_origem": ""
+  "vermelho_origem": "",
+  "morfologia": {
+   "credito": "Morfologia (classe, tronco verbal, conjugação, pessoa, gênero, número): Open Scriptures Hebrew Bible (OSHB), licença Creative Commons Atribuição 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). \"Original work of the Open Scriptures Hebrew Bible available at https://github.com/openscriptures/morphhb\". Os códigos seguem a documentação oficial do OSHB (Hebrew Morphology Codes, https://hb.openscriptures.org/parsing/HebrewMorphologyCodes.html); a explicação em português foi feita para este aplicativo. Cada código foi ligado à palavra do WLC por versículo e posição; a palavra que não casa fica sem morfologia.",
+   "arquivos": {
+    "GEN": "data/morf-GEN.js",
+    "EXO": "data/morf-EXO.js",
+    "LEV": "data/morf-LEV.js",
+    "NUM": "data/morf-NUM.js",
+    "DEU": "data/morf-DEU.js",
+    "JOS": "data/morf-JOS.js",
+    "JDG": "data/morf-JDG.js",
+    "RUT": "data/morf-RUT.js",
+    "1SA": "data/morf-1SA.js",
+    "2SA": "data/morf-2SA.js",
+    "1KI": "data/morf-1KI.js",
+    "2KI": "data/morf-2KI.js",
+    "1CH": "data/morf-1CH.js",
+    "2CH": "data/morf-2CH.js",
+    "EZR": "data/morf-EZR.js",
+    "NEH": "data/morf-NEH.js",
+    "EST": "data/morf-EST.js",
+    "JOB": "data/morf-JOB.js",
+    "PSA": "data/morf-PSA.js",
+    "PRO": "data/morf-PRO.js",
+    "ECC": "data/morf-ECC.js",
+    "SNG": "data/morf-SNG.js",
+    "ISA": "data/morf-ISA.js",
+    "JER": "data/morf-JER.js",
+    "LAM": "data/morf-LAM.js",
+    "EZK": "data/morf-EZK.js",
+    "DAN": "data/morf-DAN.js",
+    "HOS": "data/morf-HOS.js",
+    "JOL": "data/morf-JOL.js",
+    "AMO": "data/morf-AMO.js",
+    "OBA": "data/morf-OBA.js",
+    "JON": "data/morf-JON.js",
+    "MIC": "data/morf-MIC.js",
+    "NAM": "data/morf-NAM.js",
+    "HAB": "data/morf-HAB.js",
+    "ZEP": "data/morf-ZEP.js",
+    "HAG": "data/morf-HAG.js",
+    "ZEC": "data/morf-ZEC.js",
+    "MAL": "data/morf-MAL.js"
+   }
+  }
  }
 ]);
 Biblia.registrarDicionarios([

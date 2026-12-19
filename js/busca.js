@@ -217,7 +217,61 @@
     return cortado;
   }
 
+  // ---- Busca nas anotações (texto, referência e #etiquetas) ----
+  var ETIQUETA = (function () {
+    try { return /(^|[\s(])#([\p{L}\p{N}][\p{L}\p{N}_-]*)/gu; }
+    catch (e) { return /(^|[\s(])#([A-Za-z0-9\u00C0-\u024F][A-Za-z0-9\u00C0-\u024F_-]*)/g; }
+  })();
+
+  /** As #etiquetas escritas numa nota, como foram escritas, sem repetir (comparando sem acento e sem maiúsculas). */
+  function etiquetasDe(texto) {
+    var vistas = {}, lista = [], m;
+    ETIQUETA.lastIndex = 0;
+    while ((m = ETIQUETA.exec(String(texto || "")))) {
+      var chave = Texto.normalizar(m[2]);
+      if (!vistas[chave]) { vistas[chave] = true; lista.push(m[2]); }
+    }
+    return lista;
+  }
+
+  /** Etiquetas de um conjunto de notas, as mais usadas primeiro: [{etiqueta, n}]. */
+  function etiquetasDasNotas(notas) {
+    var por = {};
+    notas.forEach(function (n) {
+      etiquetasDe(n.texto).forEach(function (e) {
+        var k = Texto.normalizar(e);
+        if (!por[k]) por[k] = { etiqueta: e, n: 0 };
+        por[k].n++;
+      });
+    });
+    return Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) {
+      return b.n - a.n || Texto.normalizar(a.etiqueta).localeCompare(Texto.normalizar(b.etiqueta));
+    });
+  }
+
+  /** Filtra as notas ({chave, texto, ...}) pelo que foi digitado: palavras (no começo, sem acento), "frase",
+      -exclusão, referência ("Jo 3.16", "João 3", "Rm 8") e #etiqueta (todas as pedidas). `referencias(chave)`
+      devolve os textos da referência (ex.: "Jo 3.16 João 3.16 JHN.3.16"). Sem nada digitado, devolve todas. */
+  function filtrarNotas(notas, digitado, referencias) {
+    var tags = [];
+    var resto = String(digitado || "").replace(/(^|\s)#(\S+)/g, function (_, antes, e) { tags.push(Texto.normalizar(e)); return antes; });
+    var consulta = analisarConsulta(resto, "todas");
+    consulta.positivos.forEach(function (termo) { if (termo.tipo === "palavra") termo.tipo = "prefixo"; });
+    if (!tags.length && !consulta.positivos.length && !consulta.negativos.length) return notas.slice();
+    return notas.filter(function (n) {
+      if (tags.length) {
+        var dela = etiquetasDe(n.texto).map(function (e) { return Texto.normalizar(e); });
+        if (!tags.every(function (tg) { return dela.some(function (d) { return d.indexOf(tg) === 0; }); })) return false;
+      }
+      if (!consulta.positivos.length && !consulta.negativos.length) return true;
+      return atende(prepararTexto(n.texto + " " + (referencias ? referencias(n.chave) : n.chave)), consulta);
+    });
+  }
+
   return {
+    etiquetasDe: etiquetasDe,
+    etiquetasDasNotas: etiquetasDasNotas,
+    filtrarNotas: filtrarNotas,
     atende: atende,
     paragrafosDoHtml: paragrafosDoHtml,
     buscarTrechos: buscarTrechos,

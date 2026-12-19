@@ -24,6 +24,13 @@
   var ID_LISTA = /^l[0-9a-z]{4,24}$/;
   var LIMITE_LISTA = 1000;   // versículos por lista
 
+  var ID_PLANO = /^[a-z0-9]{3,20}$/;
+  var DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+  var LEITURA_PLANO = /^\d{1,3}\.\d$/;
+  var PASSAGEM = /^[0-9A-Z]{3}\/\d{1,3}(?:\/[0-9,\-.]{1,40})?$/;   // "JHN/3" ou "JHN/3/16-18" (o endereço do app)
+  var LIMITE_RECENTES = 20;
+  var LIMITE_FAVORITAS = 200;
+
   /** Nome de caderno ou de lista limpo: sem caracteres de controle, espaços simples, no máximo 40 letras. */
   function limparNome(nome) {
     return typeof nome === "string" ? nome.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, TAMANHO_NOME).trim() : "";
@@ -90,6 +97,9 @@
       var todas = ler("notas-cadernos", {});
       ler("cadernos", []).forEach(function (c) { total += 1 + Object.keys(todas[c.id] || {}).length; });
       ler("listas", []).forEach(function (l) { total += 1 + (l.itens || []).length; });
+      total += ler("favoritas", []).length;
+      var planos = ler("planos", {});
+      Object.keys(planos).forEach(function (id) { total += 1 + ((planos[id] && planos[id].lidos) || []).length; });
       return total;
     }
     function lerControle() {
@@ -377,6 +387,103 @@
     }
     function salvarPreferencias(prefs) { gravar("preferencias", prefs); }
 
+    // ---- Planos de leitura ----
+    // "planos": { id: { inicio: "2026-12-19", lidos: ["1.0", "1.1", ...] } }; "dia.posição" de cada leitura lida.
+    function limparPlano(p) {
+      if (!p || typeof p !== "object" || !DATA_ISO.test(p.inicio || "")) return null;
+      var vistos = {}, lidos = [];
+      (Array.isArray(p.lidos) ? p.lidos : []).forEach(function (k) {
+        if (typeof k === "string" && LEITURA_PLANO.test(k) && !vistos[k]) { vistos[k] = true; lidos.push(k); }
+      });
+      return { inicio: p.inicio, lidos: lidos };
+    }
+    function limparPlanos(planos) {
+      var r = {};
+      Object.keys(planos && typeof planos === "object" ? planos : {}).forEach(function (id) {
+        var p = ID_PLANO.test(id) ? limparPlano(planos[id]) : null;
+        if (p) r[id] = p;
+      });
+      return r;
+    }
+    function obterPlanos() { return limparPlanos(lerRapido("planos", {})); }
+    function obterPlano(id) { return obterPlanos()[id] || null; }
+    /** Começa (ou recomeça, apagando o que foi marcado) um plano na data de início (AAAA-MM-DD). */
+    function iniciarPlano(id, inicio) {
+      if (!ID_PLANO.test(id) || !DATA_ISO.test(inicio || "")) throw new Error("Plano ou data inválidos.");
+      var planos = obterPlanos();
+      planos[id] = { inicio: inicio, lidos: [] };
+      gravar("planos", planos);
+      contarAlteracao();
+    }
+    function apagarPlano(id) {
+      var planos = obterPlanos();
+      if (!planos[id]) return;
+      delete planos[id];
+      gravar("planos", planos);
+      contarAlteracao();
+    }
+    /** Marca ou desmarca a leitura `posicao` (0, 1...) do `dia`. */
+    function marcarLeitura(id, dia, posicao, lido) {
+      var planos = obterPlanos();
+      if (!planos[id]) return;
+      var chave = dia + "." + posicao;
+      if (!LEITURA_PLANO.test(chave)) return;
+      var lidos = planos[id].lidos.filter(function (k) { return k !== chave; });
+      if (lido) lidos.push(chave);
+      planos[id].lidos = lidos;
+      gravar("planos", planos);
+      contarAlteracao();
+    }
+    /** Marca ou desmarca de uma vez as `quantas` leituras de um dia. */
+    function marcarDia(id, dia, quantas, lido) {
+      var planos = obterPlanos();
+      if (!planos[id]) return;
+      var prefixo = dia + ".";
+      var lidos = planos[id].lidos.filter(function (k) { return k.indexOf(prefixo) !== 0; });
+      if (lido) for (var i = 0; i < quantas; i++) lidos.push(prefixo + i);
+      planos[id].lidos = lidos;
+      gravar("planos", planos);
+      contarAlteracao();
+    }
+
+    // ---- Últimas passagens e favoritas ----
+    // Uma passagem é o endereço do app sem o "#/": "JHN/3" ou "JHN/3/16-18".
+    function limparPassagens(lista, limite, comData) {
+      var vistos = {}, r = [];
+      (Array.isArray(lista) ? lista : []).forEach(function (x) {
+        if (!x || typeof x.ref !== "string" || !PASSAGEM.test(x.ref) || vistos[x.ref] || r.length >= limite) return;
+        vistos[x.ref] = true;
+        r.push({ ref: x.ref, em: typeof x.em === "string" && !isNaN(Date.parse(x.em)) ? x.em : "" });
+      });
+      return r;
+    }
+    function listarRecentes() { return limparPassagens(lerRapido("recentes", []), LIMITE_RECENTES); }
+    /** Anota a passagem aberta agora (a mais nova primeiro); abrir o mesmo capítulo de novo só a sobe. */
+    function registrarRecente(ref) {
+      if (!PASSAGEM.test(ref || "")) return;
+      var capitulo = ref.split("/").slice(0, 2).join("/");
+      var lista = listarRecentes().filter(function (x) { return x.ref.split("/").slice(0, 2).join("/") !== capitulo; });
+      lista.unshift({ ref: ref, em: agora() });
+      gravar("recentes", lista.slice(0, LIMITE_RECENTES));
+    }
+    function limparRecentes() { gravar("recentes", []); }
+    function listarFavoritas() { return limparPassagens(lerRapido("favoritas", []), LIMITE_FAVORITAS); }
+    function ehFavorita(ref) { return listarFavoritas().some(function (x) { return x.ref === ref; }); }
+    /** Liga ou desliga a estrela da passagem; devolve true se ela ficou favorita. */
+    function alternarFavorita(ref) {
+      if (!PASSAGEM.test(ref || "")) return false;
+      var lista = listarFavoritas();
+      var existe = lista.some(function (x) { return x.ref === ref; });
+      if (existe) lista = lista.filter(function (x) { return x.ref !== ref; });
+      else {
+        if (lista.length >= LIMITE_FAVORITAS) throw new Error("O limite de " + LIMITE_FAVORITAS + " favoritas foi atingido.");
+        lista.unshift({ ref: ref, em: agora() });
+      }
+      gravar("favoritas", lista);
+      contarAlteracao();
+      return !existe;
+    }
+
     // ---- Cópia de segurança ----
     // Formato 2 (desde a versão 0.4.0): "notas" são as de "Notas gerais" e "cadernos" traz os outros
     // cadernos com as notas de cada um; desde a 0.5.0, "listas" traz as listas de versículos (arquivos
@@ -393,7 +500,10 @@
         cadernos: ler("cadernos", []).map(function (c) { return { id: c.id, nome: c.nome, criado: c.criado, notas: todas[c.id] || {} }; }),
         listas: ler("listas", []).map(function (l) { return { id: l.id, nome: l.nome, criado: l.criado, itens: l.itens.slice() }; }),
         marcadores: ler("marcadores", []),
-        destaques: ler("destaques", {})
+        destaques: ler("destaques", {}),
+        planos: obterPlanos(),
+        recentes: listarRecentes(),
+        favoritas: listarFavoritas()
       };
     }
     function gravarTudo(d) {
@@ -407,6 +517,9 @@
       gravar("listas", d.listas.map(function (l) { return { id: l.id, nome: l.nome, criado: l.criado || agora(), itens: l.itens.slice() }; }));
       gravar("marcadores", d.marcadores.map(function (m) { return { chave: m.chave, criado: m.criado || agora() }; }));
       gravar("destaques", d.destaques);
+      gravar("planos", d.planos);
+      gravar("recentes", d.recentes);
+      gravar("favoritas", d.favoritas);
     }
 
     /** Monta o arquivo de cópia de segurança e anota que a cópia foi feita agora. */
@@ -421,7 +534,10 @@
         cadernos: d.cadernos,
         listas: d.listas,
         marcadores: d.marcadores,
-        destaques: d.destaques
+        destaques: d.destaques,
+        planos: d.planos,
+        recentes: d.recentes,
+        favoritas: d.favoritas
       }, null, 2);
       gravarControle(function (c) { c.ultima = momento; c.alteracoes = 0; });
       return texto;
@@ -474,7 +590,8 @@
       var dados;
       try { dados = typeof json === "string" ? JSON.parse(json) : json; } catch (e) { dados = null; }
       if (!dados || typeof dados !== "object" || (dados.formato !== 1 && dados.formato !== 2)) throw new Error("Arquivo de cópia de segurança não reconhecido.");
-      var limpo = { exportado: null, notas: limparNotas(dados.notas), cadernos: [], listas: [], marcadores: [], destaques: {} };
+      var limpo = { exportado: null, notas: limparNotas(dados.notas), cadernos: [], listas: [], marcadores: [], destaques: {},
+        planos: limparPlanos(dados.planos), recentes: limparPassagens(dados.recentes, LIMITE_RECENTES), favoritas: limparPassagens(dados.favoritas, LIMITE_FAVORITAS) };
       if (typeof dados.exportado === "string" && !isNaN(Date.parse(dados.exportado))) limpo.exportado = dados.exportado;
       (dados.formato === 2 && Array.isArray(dados.cadernos) ? dados.cadernos : []).forEach(function (c) {
         if (!c || typeof c.id !== "string" || !ID_CADERNO.test(c.id)) return;
@@ -511,8 +628,18 @@
       var notas = Object.keys(d.notas).length, versiculos = 0;
       d.cadernos.forEach(function (c) { notas += Object.keys(c.notas).length; });
       d.listas.forEach(function (l) { versiculos += l.itens.length; });
-      return { notas: notas, cadernos: d.cadernos.length, listas: d.listas.length, versiculos: versiculos,
+      var r = { notas: notas, cadernos: d.cadernos.length, listas: d.listas.length, versiculos: versiculos,
         marcadores: d.marcadores.length, destaques: Object.keys(d.destaques).length };
+      return comNovos(r, d.favoritas.length, lidosDe(d.planos));
+    }
+    function lidosDe(planos) {
+      return Object.keys(planos).reduce(function (s, id) { return s + planos[id].lidos.length; }, 0);
+    }
+    /** Favoritas e leituras de plano marcadas só entram na contagem quando há alguma (a contagem antiga não muda). */
+    function comNovos(r, favoritas, lidos) {
+      if (favoritas) r.favoritas = favoritas;
+      if (lidos) r.lidos = lidos;
+      return r;
     }
     function contagemVazia() { return { notas: 0, cadernos: 0, listas: 0, versiculos: 0, marcadores: 0, destaques: 0 }; }
 
@@ -564,7 +691,27 @@
         destaques[k] = arquivo.destaques[k];
         contagem.destaques++;
       });
-      return { dados: { notas: geral.notas, cadernos: cadernos, listas: listas, marcadores: marcadores, destaques: destaques }, contagem: contagem, trocadas: trocadas };
+      // planos: junta as leituras marcadas (o início do plano daqui é mantido); favoritas: junta; recentes: as 20 mais novas
+      var planos = {}, lidosNovos = 0, favoritasNovas = 0;
+      Object.keys(aqui.planos).forEach(function (id) { planos[id] = { inicio: aqui.planos[id].inicio, lidos: aqui.planos[id].lidos.slice() }; });
+      Object.keys(arquivo.planos).forEach(function (id) {
+        var destino = planos[id] || (planos[id] = { inicio: arquivo.planos[id].inicio, lidos: [] });
+        arquivo.planos[id].lidos.forEach(function (k) {
+          if (destino.lidos.indexOf(k) === -1) { destino.lidos.push(k); lidosNovos++; }
+        });
+      });
+      var favoritas = aqui.favoritas.slice();
+      arquivo.favoritas.forEach(function (f) {
+        if (favoritas.some(function (x) { return x.ref === f.ref; })) return;
+        favoritas.push(f);
+        favoritasNovas++;
+      });
+      var recentes = aqui.recentes.concat(arquivo.recentes.filter(function (r) {
+        return !aqui.recentes.some(function (x) { return x.ref === r.ref; });
+      })).sort(function (a, b) { return a.em < b.em ? 1 : a.em > b.em ? -1 : 0; }).slice(0, LIMITE_RECENTES);
+      comNovos(contagem, favoritasNovas, lidosNovos);
+      return { dados: { notas: geral.notas, cadernos: cadernos, listas: listas, marcadores: marcadores, destaques: destaques,
+        planos: planos, recentes: recentes, favoritas: favoritas.slice(0, LIMITE_FAVORITAS) }, contagem: contagem, trocadas: trocadas };
     }
 
     /** O que cada escolha mudaria, sem mudar nada ainda: o que tem no arquivo, o que existe aqui,
@@ -594,6 +741,13 @@
       Object.keys(aqui.destaques).forEach(function (k) {
         if (arquivo.destaques[k] !== aqui.destaques[k]) saem.destaques++;
       });
+      var favoritasSaem = aqui.favoritas.filter(function (f) { return !arquivo.favoritas.some(function (x) { return x.ref === f.ref; }); }).length;
+      var lidosSaem = 0;
+      Object.keys(aqui.planos).forEach(function (id) {
+        var outro = arquivo.planos[id];
+        aqui.planos[id].lidos.forEach(function (k) { if (!outro || outro.lidos.indexOf(k) === -1) lidosSaem++; });
+      });
+      comNovos(saem, favoritasSaem, lidosSaem);
       return { exportado: arquivo.exportado, arquivo: contar(arquivo), aqui: contar(aqui), entram: j.contagem, trocadas: j.trocadas, saem: saem };
     }
 
@@ -635,6 +789,10 @@
       listarCadernos: listarCadernos, criarCaderno: criarCaderno, renomearCaderno: renomearCaderno, apagarCaderno: apagarCaderno,
       listarListas: listarListas, obterLista: obterLista, criarLista: criarLista, renomearLista: renomearLista, apagarLista: apagarLista,
       adicionarNaLista: adicionarNaLista, tirarDaLista: tirarDaLista, moverNaLista: moverNaLista, ordenarLista: ordenarLista,
+      obterPlanos: obterPlanos, obterPlano: obterPlano, iniciarPlano: iniciarPlano, apagarPlano: apagarPlano,
+      marcarLeitura: marcarLeitura, marcarDia: marcarDia,
+      listarRecentes: listarRecentes, registrarRecente: registrarRecente, limparRecentes: limparRecentes,
+      listarFavoritas: listarFavoritas, ehFavorita: ehFavorita, alternarFavorita: alternarFavorita,
       temMarcador: temMarcador, alternarMarcador: alternarMarcador, listarMarcadores: listarMarcadores,
       obterDestaque: obterDestaque, definirDestaque: definirDestaque, listarDestaques: listarDestaques,
       obterPreferencias: obterPreferencias, salvarPreferencias: salvarPreferencias,
@@ -643,5 +801,5 @@
     };
   }
 
-  return { criar: criar, CORES: CORES, LEMBRETE: LEMBRETE, GERAL: GERAL, NOME_GERAL: NOME_GERAL, TAMANHO_NOME: TAMANHO_NOME, LIMITE_LISTA: LIMITE_LISTA };
+  return { criar: criar, CORES: CORES, LEMBRETE: LEMBRETE, GERAL: GERAL, NOME_GERAL: NOME_GERAL, TAMANHO_NOME: TAMANHO_NOME, LIMITE_LISTA: LIMITE_LISTA, LIMITE_RECENTES: LIMITE_RECENTES };
 });

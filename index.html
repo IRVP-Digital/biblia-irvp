@@ -30,6 +30,7 @@
   <nav class="acoes" aria-label="Ferramentas">
     <button type="button" data-painel="livros" aria-controls="painel">Livros</button>
     <button type="button" data-painel="busca" aria-controls="painel">Buscar</button>
+    <button type="button" data-painel="leitura" aria-controls="painel" title="Plano de leitura, últimas passagens e favoritas">Leitura</button>
     <button type="button" data-painel="anotacoes" aria-controls="painel">Anotações</button>
     <button type="button" data-painel="estudo" aria-controls="painel" title="Confissões e catecismos, com os versículos de prova">Estudo</button>
     <button type="button" data-painel="ajustes" aria-controls="painel">Ajustes</button>
@@ -40,9 +41,13 @@
   <button type="button" id="cap-anterior" class="seta" aria-label="Capítulo anterior" title="Capítulo anterior (seta para a esquerda)">‹</button>
   <h1 id="titulo-cap">Carregando…</h1>
   <button type="button" id="cap-seguinte" class="seta" aria-label="Próximo capítulo" title="Próximo capítulo (seta para a direita)">›</button>
-  <div class="versoes">
+  <button type="button" id="favoritar" class="seta estrela" aria-pressed="false" aria-label="Marcar esta passagem como favorita" title="Marcar esta passagem como favorita">☆</button>
+  <button type="button" id="alternar-versoes" class="alternar-versoes" aria-expanded="false" aria-controls="versoes" title="Escolher a versão e as versões para comparar">Versões</button>
+  <div class="versoes" id="versoes">
     <label><span class="rotulo">Versão</span> <select id="sel-versao"></select></label>
     <label><span class="rotulo">Comparar</span> <select id="sel-comparar"><option value="">Sem comparação</option></select></label>
+    <label hidden><span class="rotulo">3ª versão</span> <select id="sel-comparar2"></select></label>
+    <label hidden><span class="rotulo">4ª versão</span> <select id="sel-comparar3"></select></label>
   </div>
   <div id="roteiro" class="roteiro" role="group" aria-label="Lista de versículos em sequência" hidden>
     <button type="button" id="roteiro-anterior" class="botao-roteiro" aria-label="Versículo anterior da lista">‹<span class="palavra-roteiro"> Anterior</span></button>
@@ -121,6 +126,9 @@
 <script src="js/livros.js"></script>
 <script src="js/referencias.js"></script>
 <script src="js/busca.js"></script>
+<script src="js/planos-dados.js"></script>
+<script src="js/planos.js"></script>
+<script src="js/morfologia.js"></script>
 <script src="js/armazenamento.js"></script>
 <script src="js/nucleo.js"></script>
 <script src="data/catalogo.js"></script>

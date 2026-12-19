@@ -83,6 +83,34 @@
     return { id: l[0], nome: l[1], abrev: l[2], capitulos: l[3], testamento: l[4], indice: i };
   });
 
+  /** Grupos de livros para filtrar a busca (do primeiro ao último livro, na ordem da Bíblia). */
+  var GRUPOS = [
+    { id: "pentateuco", nome: "Pentateuco", de: "GEN", ate: "DEU" },
+    { id: "historicos", nome: "Livros históricos", de: "JOS", ate: "EST" },
+    { id: "poeticos", nome: "Livros poéticos", de: "JOB", ate: "SNG" },
+    { id: "profetas-maiores", nome: "Profetas Maiores", de: "ISA", ate: "DAN" },
+    { id: "profetas-menores", nome: "Profetas Menores", de: "HOS", ate: "MAL" },
+    { id: "evangelhos-atos", nome: "Evangelhos e Atos", de: "MAT", ate: "ACT" },
+    { id: "cartas-paulo", nome: "Cartas de Paulo", de: "ROM", ate: "PHM" },
+    { id: "cartas-gerais", nome: "Cartas Gerais", de: "HEB", ate: "JUD" },
+    { id: "apocalipse", nome: "Apocalipse", de: "REV", ate: "REV" }
+  ];
+  var indicePorId = {};
+  TABELA.forEach(function (l, i) { indicePorId[l[0]] = i; });
+  GRUPOS.forEach(function (g) {
+    g.livros = LIVROS.slice(indicePorId[g.de], indicePorId[g.ate] + 1).map(function (l) { return l.id; });
+  });
+
+  /** Quais livros uma escolha de "Onde" da busca cobre: "AT", "NT", "g:" + id de grupo ou "livro" (o atual).
+      Devolve a lista de códigos; lista vazia = a Bíblia toda. */
+  function livrosDoFiltro(onde, livroAtual) {
+    if (onde === "AT" || onde === "NT") return LIVROS.filter(function (l) { return l.testamento === onde; }).map(function (l) { return l.id; });
+    if (onde === "livro") return livroAtual ? [livroAtual] : [];
+    var m = /^g:(.+)$/.exec(String(onde || ""));
+    var grupo = m && GRUPOS.filter(function (g) { return g.id === m[1]; })[0];
+    return grupo ? grupo.livros.slice() : [];
+  }
+
   var porId = {};
   var porApelido = {};
   var conflitos = [];
@@ -134,6 +162,8 @@
 
   return {
     LIVROS: LIVROS,
+    GRUPOS: GRUPOS,
+    livrosDoFiltro: livrosDoFiltro,
     porId: function (id) { return porId[id] || null; },
     encontrar: encontrar,
     conflitos: conflitos,
