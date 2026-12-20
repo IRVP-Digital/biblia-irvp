@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.17.0" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.18.0" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     leituraSimples: false, dicaSimples: false,
@@ -1333,7 +1333,10 @@
     abrirPainel("estudo", "Estudo",
       '<p class="dica">Padrões de fé da tradição reformada, com os versículos de prova: toque no número ao lado do texto para ver os versículos na versão que o senhor está lendo. ' +
       "Os textos em português são tradução própria da IRVP, em revisão; o original em inglês fica a um toque de distância. As confissões são apoio: a Escritura é a autoridade final.</p>" +
-      '<ul class="lista-obras">' + itens + "</ul>");
+      '<ul class="lista-obras">' + itens +
+      '<li class="ficha-dicionario"><button type="button" class="nome-obra" data-abrir-easton>Dicionário bíblico (Easton)</button>' +
+      '<p class="selo-traducao">Tradução própria da IRVP, em revisão.</p>' +
+      "<p>Explica pessoas, lugares, costumes e ensinos da Bíblia, com links para as passagens. É traduzido aos poucos: novos verbetes chegam a cada atualização.</p></li></ul>");
   }
 
   function fichaObra(id) { return Biblia.obras.filter(function (o) { return o.id === id; })[0]; }
@@ -1518,6 +1521,148 @@
     }, function (erro) {
       if (estado.painel === "confissoes") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + "</p>";
     });
+  }
+
+  // ------------------------------------------------------------------ Dicionário bíblico (Easton)
+  var Easton = window.BibliaEaston;
+  var FONTE_EASTON = "https://crosswire.org/sword/modules/ModInfo.jsp?modName=Easton";
+  var LIMITE_EASTON = 80;      // verbetes mostrados por vez na lista (o resto vem em "Mostrar mais")
+
+  /** Selo e crédito do Easton (o texto do selo vem dos dados). */
+  function seloEaston(dados, original) {
+    return '<p class="selo-traducao">' + (original
+      ? "<b>Original em inglês, domínio público,</b> como foi publicado. A tradução é " + esc(dados.selo.charAt(0).toLowerCase() + dados.selo.slice(1)) +
+        '. <button type="button" class="link" data-easton-original="pt">Ver em português</button>'
+      : "<b>" + esc(dados.selo) + '.</b> <button type="button" class="link" data-easton-original="en">Ver original</button>') + "</p>";
+  }
+
+  function creditoEaston() {
+    return '<p class="dica">Easton, <i>Illustrated Bible Dictionary</i>, 1897, domínio público. Texto digital: módulo SWORD "Easton", da CrossWire Bible Society (CCEL). ' +
+      '<button type="button" class="link" data-sobre-ficha="licenca-easton">Licença e crédito</button></p>';
+  }
+
+  /** Painel com a busca e a lista dos verbetes do Dicionário bíblico (Easton). */
+  function painelEaston() {
+    var titulo = "Dicionário bíblico (Easton)";
+    abrirPainel("easton", titulo, '<p class="dica">Abrindo o dicionário…</p>');
+    Biblia.carregarEaston().then(function (dados) {
+      if (estado.painel !== "easton") return;
+      var antigo = estado.easton;
+      var E = estado.easton = antigo && antigo.dados === dados ? antigo : { dados: dados, ordenados: Easton.ordenar(dados.verbetes), por: Easton.indexar(dados), busca: "", limite: LIMITE_EASTON };
+      E.aberto = null; E.pilha = []; E.original = false;
+      abrirPainel("easton", titulo,
+        '<p class="dica">Explica pessoas, lugares, costumes e ensinos da Bíblia. Procure pelo nome em português ou em inglês; as passagens sublinhadas dentro do texto abrem a Bíblia.</p>' +
+        seloEaston(dados, false).replace(/ <button.*?<\/button>/, "") +
+        '<p class="contagem-easton" id="easton-contagem"><b>' + esc(Easton.contagem(dados)) + '.</b> Os outros estão sendo traduzidos e chegam nas próximas atualizações.</p>' +
+        '<form class="busca-easton" id="easton-form" role="search"><label for="easton-busca">Procurar verbete</label>' +
+        '<input type="search" id="easton-busca" autocomplete="off" placeholder="Ex.: justificação, grace, Moisés" value="' + esc(E.busca) + '"></form>' +
+        '<p class="dica" id="easton-resumo" aria-live="polite"></p><ul class="lista-easton" id="easton-lista"></ul>' + creditoEaston(),
+        function (corpo) {
+          var campo = corpo.querySelector("#easton-busca");
+          corpo.querySelector("#easton-form").addEventListener("submit", function (e) { e.preventDefault(); });
+          campo.addEventListener("input", function () { E.busca = campo.value; E.limite = LIMITE_EASTON; preencherListaEaston(); });
+          preencherListaEaston();
+        });
+    }, function (erro) {
+      if (estado.painel === "easton") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + " Sem internet, o dicionário só abre se já foi aberto antes neste aparelho.</p>";
+    });
+  }
+
+  /** Desenha a lista conforme a busca (até o limite, com "Mostrar mais"). */
+  function preencherListaEaston() {
+    var E = estado.easton, lista = document.getElementById("easton-lista"), resumo = document.getElementById("easton-resumo");
+    if (!E || !lista) return;
+    var r = Easton.buscar(E.dados, E.ordenados, E.busca);
+    var itens = r.traduzidos.slice(0, E.limite).map(function (v) {
+      return '<li><button type="button" class="link" data-easton="' + esc(v[0]) + '"><b>' + esc(v[1]) + "</b>" +
+        (Texto.normalizar(v[1]) !== Texto.normalizar(v[2]) ? ' <small lang="en">(' + esc(v[2]) + ")</small>" : "") + "</button></li>";
+    });
+    var mais = r.traduzidos.length > E.limite
+      ? '<li><button type="button" class="botao" data-easton-mais>Mostrar mais (faltam ' + Easton.numero(r.traduzidos.length - E.limite) + ")</button></li>" : "";
+    var faltam = E.busca.trim() ? r.faltam.slice(0, 20).map(function (id) {
+      return '<li class="falta-easton"><button type="button" class="link" data-easton-falta="' + esc(id) + '">' + esc(Easton.tituloDoId(id)) +
+        ' <small lang="en">(em inglês)</small> <small>ainda em tradução</small></button></li>';
+    }) : [];
+    lista.innerHTML = itens.join("") + mais + faltam.join("");
+    resumo.textContent = E.busca.trim()
+      ? (r.traduzidos.length ? r.traduzidos.length + (r.traduzidos.length === 1 ? " verbete encontrado." : " verbetes encontrados.") : "Nenhum verbete traduzido com esse nome.") +
+        (r.faltam.length ? " " + r.faltam.length + " ainda em tradução." : "")
+      : "";
+  }
+
+  /** Abre um verbete; "original" mostra o inglês. */
+  function abrirVerbeteEaston(id, original) {
+    var E = estado.easton, v = E && E.por[id];
+    if (!v) { aviso("Verbete ainda em tradução: " + Easton.tituloDoId(id) + ". Ele chega nas próximas atualizações.", 5000); return; }
+    E.aberto = id; E.original = !!original;
+    var montar = function (html, falhou) {
+      if (estado.painel !== "easton" || E.aberto !== id) return;
+      var anterior = E.pilha.length ? E.por[E.pilha[E.pilha.length - 1]] : null;
+      var nav = '<p class="nav-easton"><button type="button" class="link" data-easton-lista>‹ Todos os verbetes</button>' +
+        (anterior ? ' <button type="button" class="link" data-easton-voltar>‹ Voltar a ' + esc(anterior[1]) + "</button>" : "") + "</p>";
+      abrirPainel("easton", "Dicionário bíblico (Easton)",
+        nav + '<h3 class="titulo-easton">' + esc(v[1]) + (Texto.normalizar(v[1]) !== Texto.normalizar(v[2]) ? ' <small lang="en">(' + esc(v[2]) + ")</small>" : "") + "</h3>" +
+        seloEaston(E.dados, !!original) +
+        (v[4] ? '<p class="aviso-doutrina" role="note"><b>Atenção:</b> ' + esc(v[4]) + "</p>" : "") +
+        (falhou ? '<p class="aviso-fixo">' + esc(falhou) + "</p>" :
+          '<div class="texto-obra texto-easton" lang="' + (original ? "en" : "pt-BR") + '">' + html + "</div>") + creditoEaston(),
+        function (corpo) {
+          corpo.querySelectorAll(".texto-easton a.ref[data-ref]").forEach(function (a) {
+            var r = Easton.alvoDoCodigo(a.getAttribute("data-ref")), livro = r && Livros.porId(r.livro);
+            if (!livro) return;
+            a.setAttribute("href", "#/" + r.livro + "/" + Math.min(r.cap, livro.capitulos) + (r.alvo.length ? "/" + Refs.alvoParaHash(r.alvo, r.fim) : ""));
+            a.setAttribute("title", "Abrir " + livro.nome + " " + r.cap + (r.alvo.length ? "." + r.alvo[0] : "") + " na Bíblia");
+          });
+          corpo.querySelectorAll(".texto-easton a.xref[data-verbete]").forEach(function (a) {
+            var alvo = a.getAttribute("data-verbete");
+            a.setAttribute("href", "#");
+            a.setAttribute("title", E.por[alvo] ? "Abrir o verbete" : "Verbete ainda em tradução");
+            if (!E.por[alvo]) a.classList.add("em-traducao");
+          });
+        });
+      el.painelCorpo.scrollTop = 0;
+    };
+    if (!original) { montar(v[3]); return; }
+    Biblia.carregarEastonEn().then(function (en) {
+      montar(en[id] || "", en[id] ? "" : "O original em inglês deste verbete não está neste aparelho.");
+    }, function (erro) { montar("", erro.message + " Sem internet, o original só abre se já foi aberto antes neste aparelho."); });
+  }
+
+  /** Cliques dentro do Dicionário bíblico. Devolve true se tratou o clique (vem antes do tratamento do Strong,
+      que também usa data-verbete). */
+  function cliqueEaston(alvo, e) {
+    var E = estado.easton;
+    var abrir = alvo.closest("[data-abrir-easton]");
+    if (abrir) { painelEaston(); return true; }
+    if (estado.painel !== "easton" || !E) return false;
+    var botao = alvo.closest("[data-easton]");
+    if (botao) { E.pilha = []; abrirVerbeteEaston(botao.getAttribute("data-easton"), false); return true; }
+    var falta = alvo.closest("[data-easton-falta]");
+    if (falta) { aviso("Verbete ainda em tradução: " + Easton.tituloDoId(falta.getAttribute("data-easton-falta")) + ". Ele chega nas próximas atualizações.", 5000); return true; }
+    if (alvo.closest("[data-easton-mais]")) { E.limite += LIMITE_EASTON * 2; preencherListaEaston(); return true; }
+    if (alvo.closest("[data-easton-lista]")) { E.pilha = []; E.aberto = null; painelEaston(); return true; }
+    if (alvo.closest("[data-easton-voltar]")) { var volta = E.pilha.pop(); if (volta) abrirVerbeteEaston(volta, false); return true; }
+    var troca = alvo.closest("[data-easton-original]");
+    if (troca) { abrirVerbeteEaston(E.aberto, troca.getAttribute("data-easton-original") === "en"); return true; }
+    var xref = alvo.closest(".texto-easton a.xref[data-verbete]");
+    if (xref) {
+      e.preventDefault();
+      var destino = xref.getAttribute("data-verbete");
+      if (!E.por[destino]) { aviso("Verbete ainda em tradução: " + (xref.textContent || Easton.tituloDoId(destino)) + ". Ele chega nas próximas atualizações.", 5000); return true; }
+      if (E.aberto) E.pilha.push(E.aberto);
+      abrirVerbeteEaston(destino, E.original);
+      return true;
+    }
+    var ref = alvo.closest(".texto-easton a.ref[data-ref]");
+    if (ref) {
+      e.preventDefault();
+      var r = Easton.alvoDoCodigo(ref.getAttribute("data-ref")), livro = r && Livros.porId(r.livro);
+      if (!livro) { aviso("Essa passagem não está na Bíblia protestante.", 4000); return true; }
+      if (ehCelular()) fecharPainel();
+      navegar(r.livro, Math.min(r.cap, livro.capitulos), r.alvo, false, r.fim);
+      return true;
+    }
+    return false;
   }
 
   // ------------------------------------------------------------------ comentários (Calvino, Matthew Henry, Gill)
@@ -3437,6 +3582,7 @@
     var arquivos = Biblia.catalogo.map(function (v) { return v.arquivo; })
       .concat(Biblia.dicionarios.map(function (d) { return d.arquivo; }))
       .concat(Biblia.obras.map(function (o) { return o.arquivo; }))
+      .concat(["data/easton-pt.js", "data/easton-en.js"])
       .concat(Biblia.arquivoIndiceProvas() ? [Biblia.arquivoIndiceProvas()] : [])
       .concat(Biblia.fichaReferencias() ? Object.keys(Biblia.fichaReferencias().arquivos).map(function (l) { return Biblia.fichaReferencias().arquivos[l]; }) : [])
       .concat(Biblia.catalogo.reduce(function (lista, v) {
@@ -3488,6 +3634,7 @@
     var fichaRefs = Biblia.fichaReferencias();
     if (fichaRefs) partes.push(["sobre-referencias", "Referências cruzadas"]);
     if (Biblia.obras.length) partes.push(["sobre-obras", "Obras de estudo"]);
+    partes.push(["sobre-easton", "Dicionário bíblico (Easton)"]);
     if (Biblia.comentarios.length) partes.push(["sobre-comentarios", "Comentários"]);
     partes.push(["sobre-atalhos", "Atalhos de teclado"], ["sobre-app", "Este aplicativo"]);
     var indice = '<nav class="indice-sobre" aria-label="Nesta página"><p><b>Nesta página:</b> ' +
@@ -3497,6 +3644,7 @@
         .concat(Biblia.dicionarios.map(function (d) { return irPara("licenca-lexico-" + d.id, "Strong " + d.id); }))
         .concat(fichaRefs ? [irPara("licenca-referencias", "Referências")] : [])
         .concat(Biblia.obras.map(function (o) { return irPara("licenca-obra-" + o.id, o.nome_curto + (o.original ? " (tradução)" : o.traducao ? " (original)" : "")); }))
+        .concat([irPara("licenca-easton", "Easton (dicionário)")])
         .concat(Biblia.comentarios.map(function (c) { return irPara("licenca-com-" + c.id, "Comentário: " + c.nome_curto); }))
         .join(" · ") + "</p></nav>";
     abrirPainel("sobre", "Sobre e licenças",
@@ -3518,6 +3666,10 @@
             "<p><b>Licença:</b> " + esc(o.licenca.nome) + "</p><p><b>Crédito:</b> " + esc(o.licenca.credito) + "</p>" +
             '<p><b>Fonte:</b> <a href="' + esc(o.fonte_url) + '" target="_blank" rel="noopener">' + esc(o.fonte) + "</a></p></article>";
         }).join("") : "") +
+      '<h3 id="sobre-easton">Dicionário bíblico (Easton)</h3><p>No botão <b>Estudo</b>, no fim da lista. Verbetes sobre pessoas, lugares, costumes e ensinos da Bíblia, em português, com o original em inglês a um toque de distância. Alguns verbetes têm um aviso da IRVP onde Easton, que era presbiteriano, diverge da Confissão Batista de 1689.</p>' +
+        '<article class="licenca" id="licenca-easton"><h4>Dicionário Bíblico de Easton (em português)</h4><p>Tradução própria da IRVP (2026), em revisão, do <i>Illustrated Bible Dictionary</i> de M. G. Easton (3ª edição, Thomas Nelson, 1897).</p>' +
+        "<p><b>Licença:</b> domínio público.</p><p><b>Crédito:</b> Easton, 1897. Texto digital: módulo SWORD \"Easton\", da CrossWire Bible Society (texto do CCEL).</p>" +
+        '<p><b>Fonte:</b> <a href="' + esc(FONTE_EASTON) + '" target="_blank" rel="noopener">CrossWire Bible Society, módulo Easton</a></p></article>' +
       (Biblia.comentarios.length ? '<h3 id="sobre-comentarios">Comentários</h3><p>Selecione um versículo e toque em <b>Comentário</b> (ou aperte <kbd>C</kbd>). Em inglês, como foram publicados.</p>' +
         Biblia.comentarios.map(function (c) {
           return '<article class="licenca" id="licenca-com-' + esc(c.id) + '"><h4>' + esc(c.nome) + "</h4><p>" + esc(c.descricao) + "</p>" +
@@ -3601,6 +3753,7 @@
       var alvo = e.target;
       // Caixa "Adicionar à lista": tocar fora dela fecha (e o toque segue valendo para o que foi tocado).
       if (!el.escolherLista.hidden && !alvo.closest("#escolher-lista")) fecharEscolha(false);
+      if (cliqueEaston(alvo, e)) return;
       var opcaoLista = alvo.closest("[data-escolher-lista]");
       if (opcaoLista) { porNaLista(opcaoLista.getAttribute("data-escolher-lista")); return; }
       if (alvo.closest("[data-fechar-escolha]")) { fecharEscolha(true); return; }

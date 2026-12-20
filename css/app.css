@@ -836,3 +836,20 @@ body.projetando { overflow: hidden; }
 .estudos-irvp li { margin: 3px 0; }
 .estudos-irvp small { color: var(--suave); }
 .nota-irvp { border-inline-start: 3px solid var(--dourado, #d6ac62); padding-inline-start: 10px; margin: 6px 0 12px; }
+
+/* Dicionário bíblico (Easton) */
+.ficha-dicionario { border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px 12px; margin: 14px 0 10px; }
+.ficha-dicionario p { margin: 6px 0; }
+.busca-easton { margin: 10px 0 4px; }
+.busca-easton label { display: block; font: 600 .9em var(--sans); margin: 0 0 4px; }
+.busca-easton input { width: 100%; box-sizing: border-box; font: 16px var(--sans); padding: 9px 10px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--papel, #fff); color: var(--texto); }
+.contagem-easton { margin: 6px 0; font: .95em var(--sans); }
+.lista-easton { list-style: none; margin: 0; padding: 0; }
+.lista-easton li { margin: 2px 0; }
+.lista-easton .link { text-align: left; min-height: 40px; }
+.lista-easton .falta-easton .link { color: var(--suave); }
+.titulo-easton { font-family: var(--serif); margin: 6px 0 8px; }
+.aviso-doutrina { border-left: 4px solid var(--ocre); background: rgba(214, 172, 98, .16); padding: 8px 12px; margin: 10px 0; border-radius: 0 var(--raio) var(--raio) 0; font: .95em/1.5 var(--sans); }
+.texto-easton a.ref { color: var(--ocre); font-weight: 600; text-decoration: underline dotted; }
+.texto-easton a.xref { text-decoration: underline; cursor: pointer; }
+.texto-easton a.xref.em-traducao { color: var(--suave); text-decoration: underline dotted; }

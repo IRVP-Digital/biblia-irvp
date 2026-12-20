@@ -22,6 +22,8 @@
   var notasStrong = null;   // notas IRVP dos verbetes-chave (ver ferramentas/gerar_notas_strong.py)
   var glosasForma = null;   // glosas por forma da palavra (ver ferramentas/gerar_glosas_forma.py)
   var estudosIrvp = null;   // índice dos estudos do site (ver ferramentas/gerar_estudos_irvp.py)
+  var easton = null;        // Dicionário bíblico (Easton) em português (ver ferramentas/gerar_easton.py)
+  var eastonEn = null;      // original em inglês dos verbetes traduzidos
   var esperando = {};
 
   function avisarEspera(chave, dados) {
@@ -121,6 +123,27 @@
     registrarGlosasForma: function (dados) {
       glosasForma = dados;
       avisarEspera("glosas-forma", dados);
+    },
+
+    /** Dicionário bíblico (Easton): data/easton-pt.js e, só em "Ver original", data/easton-en.js. Carregados sob demanda. */
+    registrarEaston: function (dados) {
+      easton = dados;
+      avisarEspera("easton", dados);
+    },
+
+    registrarEastonEn: function (dados) {
+      eastonEn = dados;
+      avisarEspera("easton-en", dados);
+    },
+
+    carregarEaston: function () {
+      if (easton) return Promise.resolve(easton);
+      return carregarArquivo("easton", "data/easton-pt.js", "o dicionário bíblico");
+    },
+
+    carregarEastonEn: function () {
+      if (eastonEn) return Promise.resolve(eastonEn);
+      return carregarArquivo("easton-en", "data/easton-en.js", "o original do dicionário bíblico");
     },
 
     registrarNotasStrong: function (dados) {
