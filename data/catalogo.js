@@ -1029,10 +1029,17 @@ Biblia.registrarComentarios([
      "ate": 16,
      "arquivo": "data/com-calvino-1CO-pt.js"
     }
+   ],
+   "2CO": [
+    {
+     "de": 1,
+     "ate": 13,
+     "arquivo": "data/com-calvino-2CO-pt.js"
+    }
    ]
   },
-  "tamanho_mb": 38,
-  "tamanho_bytes": 40151106
+  "tamanho_mb": 39,
+  "tamanho_bytes": 40909690
  },
  {
   "id": "henry",
