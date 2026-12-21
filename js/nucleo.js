@@ -181,6 +181,21 @@
       return (ficha && ficha.livros && ficha.livros[livro]) || [];
     },
 
+    /** Partes da tradução portuguesa do comentário de um livro (mesmas partes e capítulos do inglês), ou [] se não houver. */
+    partesComentarioPt: function (id, livro) {
+      var ficha = comentarios.filter(function (c) { return c.id === id; })[0];
+      return (ficha && ficha.livros_pt && ficha.livros_pt[livro]) || [];
+    },
+
+    /** Carrega a parte i da tradução portuguesa (os dados se registram como "<id>-pt"). Mesma forma do inglês. */
+    carregarParteComentarioPt: function (id, livro, i) {
+      var parte = Biblia.partesComentarioPt(id, livro)[i];
+      if (!parte) return Promise.resolve([]);
+      var chave = id + "-pt|" + livro + "|" + parte.de;
+      if (comentariosCarregados[chave]) return Promise.resolve(comentariosCarregados[chave]);
+      return carregarArquivo("com:" + chave, parte.arquivo, "o comentário em português");
+    },
+
     /** Carrega a parte i do comentário de um livro. Devolve uma Promise com [[início, fim, html], ...]. */
     carregarParteComentario: function (id, livro, i) {
       var parte = Biblia.partesComentario(id, livro)[i];

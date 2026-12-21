@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.20.0" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.21.0" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     leituraSimples: false, dicaSimples: false,
@@ -1719,9 +1719,24 @@
     }).join("") + "</div>";
   }
 
+  /** O livro tem tradução portuguesa do comentário (e a pessoa não pediu o original)? */
+  function comentarioEmPortugues(ficha, livro) {
+    return Biblia.partesComentarioPt(ficha.id, livro).length > 0 && estado.comentarioLingua !== "en";
+  }
+
+  /** Selo da tradução, com o botão para alternar entre o português e o original em inglês. */
+  function seloDoComentario(ficha, livro) {
+    if (!Biblia.partesComentarioPt(ficha.id, livro).length) return "";
+    if (comentarioEmPortugues(ficha, livro)) {
+      return '<p class="selo-traducao"><b>' + esc(ficha.selo_pt || "Tradução própria da IRVP, em revisão") + '.</b> <button type="button" class="link" data-comentario-lingua="en">Ver original</button></p>';
+    }
+    return '<p class="selo-traducao">Original em inglês (Calvin Translation Society). <button type="button" class="link" data-comentario-lingua="pt">Ver em português</button></p>';
+  }
+
   /** Aviso fixo das obras em inglês; o de Matthew Henry lembra que ele batizava crianças; o de Gill, o hipercalvinismo. */
-  function avisoDaObra(ficha) {
-    return '<p class="dica">Texto em inglês, como foi publicado.' +
+  function avisoDaObra(ficha, livro) {
+    if (comentarioEmPortugues(ficha, livro)) return seloDoComentario(ficha, livro);
+    return seloDoComentario(ficha, livro) + '<p class="dica">Texto em inglês, como foi publicado.' +
       (ficha.id === "henry" ? " Henry era presbiteriano e batizava crianças: leia como apoio, não como doutrina da igreja." : "") +
       (ficha.id === "gill" ? " Gill, batista calvinista, é acusado de tender ao hipercalvinismo (reticente com o convite do Evangelho a todos): leia esse ponto com discernimento." : "") + "</p>";
   }
@@ -1792,21 +1807,35 @@
       var rotulo = rotuloFaixaComentario(livro, fx);
       var temAnterior = k > 0 || i > 0;
       var temSeguinte = k < faixas.length - 1 || i < partes.length - 1;
-      estado.comentario = { ficha: ficha, livro: livro, i: i, k: k };
+      estado.comentario = { ficha: ficha, livro: livro, i: i, k: k, semProprio: semProprioPara };
       var a = fx[0].split("."), b = fx[1].split(".");
       var irTexto = livro + "." + a[0] + "." + a[1] + (a[0] === b[0] && a[1] !== b[1] ? "-" + b[1] : "");
       if (!manterAlvo) estado.comentarioAlvo = { livro: livro, cap: +a[0], vers: +a[1] };   // ao trocar de obra, volta ao versículo pedido
-      var html = seletorDeObra(ficha, livro) + avisoDaObra(ficha) + '<div class="nav-original">' +
-        (temAnterior ? '<button type="button" class="botao" data-comentario-passo="-1">‹ anterior</button>' : "<span></span>") +
-        "<b>" + esc(rotulo) + "</b>" +
-        (temSeguinte ? '<button type="button" class="botao" data-comentario-passo="1">seguinte ›</button>' : "<span></span>") + "</div>" +
-        (semProprioPara ? '<p class="aviso-fixo">' + esc(ficha.nome_curto) + " não tem comentário próprio para " + esc(semProprioPara) + ". Este é apenas o trecho mais próximo, de outro lugar do livro; não é comentário sobre " + esc(semProprioPara) + ".</p>" : "") +
-        '<p class="linha-todos"><button type="button" class="botao" data-ir="' + esc(irTexto) + '">Ler ' + esc(rotulo) + " no texto</button></p>" +
-        '<div class="texto-obra texto-comentario" lang="' + esc(ficha.idioma || "en") + '">' + fx[2] + "</div>" +
-        creditoComentario(ficha);
-      abrirPainel("comentario", ficha.nome_curto + " · " + rotulo, html);
-      el.painelCorpo.scrollTop = 0;
-    }, function (erro) {
+      var temPt = Biblia.partesComentarioPt(ficha.id, livro).length > 0;
+      var emPt = comentarioEmPortugues(ficha, livro);
+      return (temPt ? Biblia.carregarParteComentarioPt(ficha.id, livro, i) : Promise.resolve(null)).then(function (faixasPt) {
+        var fxPt = faixasPt && faixasPt[k] && faixasPt[k][0] === fx[0] && faixasPt[k][1] === fx[1] ? faixasPt[k] : null;
+        if (temPt && !fxPt) throw new Error("A tradução em português deste trecho não bate com o original.");
+        var corpoHtml = fx[2];
+        if (fxPt) {
+          if (emPt) corpoHtml = fxPt[2];
+          else {                                  // no original, a caixa "Atenção" da IRVP continua no alto
+            var caixa = /^<p class="aviso-doutrina"[^>]*>.*?<\/p>/.exec(fxPt[2]);
+            if (caixa) corpoHtml = caixa[0] + corpoHtml;
+          }
+        }
+        var html = seletorDeObra(ficha, livro) + avisoDaObra(ficha, livro) + '<div class="nav-original">' +
+          (temAnterior ? '<button type="button" class="botao" data-comentario-passo="-1">‹ anterior</button>' : "<span></span>") +
+          "<b>" + esc(rotulo) + "</b>" +
+          (temSeguinte ? '<button type="button" class="botao" data-comentario-passo="1">seguinte ›</button>' : "<span></span>") + "</div>" +
+          (semProprioPara ? '<p class="aviso-fixo">' + esc(ficha.nome_curto) + " não tem comentário próprio para " + esc(semProprioPara) + ". Este é apenas o trecho mais próximo, de outro lugar do livro; não é comentário sobre " + esc(semProprioPara) + ".</p>" : "") +
+          '<p class="linha-todos"><button type="button" class="botao" data-ir="' + esc(irTexto) + '">Ler ' + esc(rotulo) + " no texto</button></p>" +
+          '<div class="texto-obra texto-comentario" lang="' + (emPt ? "pt-BR" : esc(ficha.idioma || "en")) + '">' + corpoHtml + "</div>" +
+          creditoComentario(ficha);
+        abrirPainel("comentario", ficha.nome_curto + " · " + rotulo, html);
+        el.painelCorpo.scrollTop = 0;
+      });
+    }).catch(function (erro) {
       if (estado.painel === "comentario") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + "</p>";
     });
   }
@@ -2266,7 +2295,7 @@
           (o.original ? " <small>(português e original em inglês)</small>" : "") + "</label>";
       }).join("") +
       Biblia.comentarios.map(function (c) {
-        return '<label class="marca"><input type="checkbox" name="busca-obra" value="com:' + esc(c.id) + '"> Comentários de ' + esc(c.nome_curto) + " <small>(muito grande: cerca de " + (c.tamanho_mb || 40) + " MB, carregados na hora)</small></label>";
+        return '<label class="marca"><input type="checkbox" name="busca-obra" value="com:' + esc(c.id) + '"> Comentários de ' + esc(c.nome_curto) + " <small>(muito grande: cerca de " + (c.tamanho_mb || 40) + " MB, carregados na hora)" + (c.livros_pt ? "; " + Object.keys(c.livros_pt).map(function (l) { return Livros.porId(l).abrev; }).join(", ") + " também em português" : "") + "</small></label>";
       }).join("") +
       '<p class="dica">As confissões e catecismos estão em português (tradução própria da IRVP, em revisão) e a busca também olha o original em inglês; as outras obras estão só em inglês (ex.: <code>propitiation</code>).</p></fieldset>' +
       '<button type="submit" class="botao-principal">Buscar</button>' +
@@ -2499,6 +2528,7 @@
       var ficha = Biblia.comentarios.filter(function (c) { return c.id === comId; })[0];
       if (!ficha) return Promise.resolve();
       var grupo = { chave: "com:" + comId, nome: "Comentários de " + ficha.nome_curto, achados: [], mostrando: LIMITE_GRUPO };
+      var grupoPt = { chave: "com:" + comId + "-pt", nome: "Comentários de " + ficha.nome_curto + " (português)", achados: [], mostrando: LIMITE_GRUPO };
       var livrosCom = Object.keys(ficha.livros);
       var k = 0;
       var proximo = function (i) {
@@ -2508,20 +2538,32 @@
         var partes = ficha.livros[livro];
         if (i >= partes.length) { k++; return proximo(0); }
         desenhar(ficha.nome_curto + ": " + Livros.porId(livro).nome + " (livro " + (k + 1) + " de " + livrosCom.length + ")");
-        return Biblia.carregarParteComentario(ficha.id, livro, i).then(function (faixas) {
+        var temPt = Biblia.partesComentarioPt(ficha.id, livro).length > 0;
+        var trechosDe = function (faixas, lingua) {
           var trechos = [];
           faixas.forEach(function (fx) {
             var a = fx[0].split(".");
             Busca.paragrafosDoHtml(fx[2]).forEach(function (t) {
               trechos.push({ texto: t, rotulo: ficha.nome_curto + " · " + rotuloFaixaComentario(livro, fx),
-                atributos: 'data-comentario-ir="' + livro + "." + a[0] + "." + a[1] + '" data-comentario-de="' + esc(ficha.id) + '"' });
+                atributos: 'data-comentario-ir="' + livro + "." + a[0] + "." + a[1] + '" data-comentario-de="' + esc(ficha.id) + '"' + (lingua ? ' data-comentario-lingua="' + lingua + '"' : "") });
             });
           });
-          return procurar(trechos, grupo, ficha.nome_curto + " " + Livros.porId(livro).abrev);
+          return trechos;
+        };
+        return Biblia.carregarParteComentario(ficha.id, livro, i).then(function (faixas) {
+          var rotuloBusca = ficha.nome_curto + " " + Livros.porId(livro).abrev;
+          if (!temPt) return procurar(trechosDe(faixas, ""), grupo, rotuloBusca);
+          // livro com tradução: procura no português (grupo próprio) e no original em inglês
+          return Biblia.carregarParteComentarioPt(ficha.id, livro, i).then(function (faixasPt) {
+            return procurar(trechosDe(faixasPt, "pt"), grupoPt, rotuloBusca).then(function () { return procurar(trechosDe(faixas, "en"), grupo, rotuloBusca); });
+          });
         }, function () { if (falhas.indexOf(ficha.nome_curto) === -1) falhas.push(ficha.nome_curto + " (" + Livros.porId(livro).abrev + ")"); })
           .then(function () { return proximo(i + 1); });
       };
-      return proximo(0).then(function () { if (grupo.achados.length) grupos.push(grupo); });
+      return proximo(0).then(function () {
+        if (grupoPt.achados.length) grupos.push(grupoPt);
+        if (grupo.achados.length) grupos.push(grupo);
+      });
     };
     if (!marcadas.length) { saida.innerHTML = '<p class="dica">Marque pelo menos uma obra.</p>'; return; }
     obraPorObra(0);
@@ -3517,6 +3559,7 @@
   function arquivosDoComentario(c) {
     var lista = [];
     Object.keys(c.livros || {}).forEach(function (livro) { c.livros[livro].forEach(function (p) { lista.push(p.arquivo); }); });
+    Object.keys(c.livros_pt || {}).forEach(function (livro) { c.livros_pt[livro].forEach(function (p) { lista.push(p.arquivo); }); });
     return lista;
   }
 
@@ -3813,6 +3856,7 @@
       if (irCom) {
         var pc = irCom.getAttribute("data-comentario-ir").split(".");
         if (irCom.getAttribute("data-comentario-de")) estado.obraComentario = irCom.getAttribute("data-comentario-de");
+        if (irCom.getAttribute("data-comentario-lingua")) estado.comentarioLingua = irCom.getAttribute("data-comentario-lingua");
         painelComentario(pc[0], +pc[1], +pc[2]);
         return;
       }
@@ -3900,6 +3944,13 @@
         var ca = estado.comentarioAlvo;
         estado.obraComentario = obraCom.getAttribute("data-comentario-obra");
         painelComentario(ca.livro, ca.cap, ca.vers);
+        return;
+      }
+      var linguaCom = alvo.closest("[data-comentario-lingua]");
+      if (linguaCom && estado.comentario && estado.painel === "comentario") {
+        var el2 = estado.comentario;
+        estado.comentarioLingua = linguaCom.getAttribute("data-comentario-lingua");
+        mostrarFaixaComentario(el2.ficha, el2.livro, el2.i, el2.k, el2.semProprio, true);
         return;
       }
       var passoCom = alvo.closest("[data-comentario-passo]");

@@ -1021,8 +1021,18 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 37,
-  "tamanho_bytes": 38894067
+  "selo_pt": "Tradução própria da IRVP, em revisão",
+  "livros_pt": {
+   "1CO": [
+    {
+     "de": 1,
+     "ate": 16,
+     "arquivo": "data/com-calvino-1CO-pt.js"
+    }
+   ]
+  },
+  "tamanho_mb": 38,
+  "tamanho_bytes": 40151106
  },
  {
   "id": "henry",
