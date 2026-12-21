@@ -216,6 +216,7 @@
   /** Trechos de texto puro de um HTML de obra: um por parágrafo, item de lista, título ou linha de tabela. */
   function paragrafosDoHtml(html) {
     return String(html || "")
+      .replace(/<p class="aviso-doutrina"[^>]*>.*?<\/p>/g, "")          // caixa "Atenção" da IRVP: não é texto da obra
       .replace(/<button[^>]*class="prova"[^>]*>\d+<\/button>/g, "")      // número da nota de prova
       .split(/<\/?(?:p|li|h[1-6]|tr|ul|ol|table|div|blockquote)\b[^>]*>|<br\s*\/?>/i)
       .map(function (pedaco) {

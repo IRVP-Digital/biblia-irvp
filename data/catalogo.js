@@ -438,6 +438,51 @@ Biblia.registrarObras([
   ]
  },
  {
+  "id": "institutas-pt",
+  "nome": "Institutas da Religião Cristã (Calvino, edição de 1559)",
+  "nome_curto": "Institutas",
+  "idioma": "pt",
+  "descricao": "As Institutas de João Calvino em português: os quatro livros, os prefácios e a dedicatória ao rei Francisco, com os versículos de prova (toque no número). Tradução própria da IRVP (2026), em revisão, a partir do inglês de John Allen (1813); o original em inglês fica a um toque de distância. Onde Calvino diverge da Confissão Batista de 1689 (batismo de crianças, sábado, governo da igreja), uma caixa \"Atenção\" avisa.",
+  "fonte": "Tradução própria da IRVP (2026), em revisão, a partir de Projeto Gutenberg, ebooks 45001 e 64392 (edição da Presbyterian Board of Publication, Filadélfia)",
+  "fonte_url": "https://www.gutenberg.org/ebooks/45001",
+  "licenca": {
+   "nome": "Tradução própria da IRVP (2026), em revisão; original em domínio público",
+   "url": "https://www.gutenberg.org/policy/permission.html",
+   "credito": "Tradução própria da IRVP (2026), em revisão; original: Institutas da Religião Cristã (Calvino, edição de 1559), domínio público. Texto digital: Projeto Gutenberg, ebooks 45001 e 64392 (edição da Presbyterian Board of Publication, Filadélfia). Os botões de prova e a numeração são os do original. Não copia nenhuma tradução portuguesa existente.",
+   "evidencia": "Tradução feita pela IRVP diretamente do inglês de domínio público; ver traducoes/obras_pt/LEIA-ME.md. Licença do original: Tradução publicada em 1813 (John Allen, 1771–1839). Os arquivos do Gutenberg dizem: \"This eBook is for the use of anyone anywhere in the United States and most other parts of the world at no cost and with almost no restrictions whatsoever\". O cabeçalho e a licença do Gutenberg não entram no app, só o texto de 1813, como a página de permissões do Gutenberg prevê para textos em domínio público."
+  },
+  "original": "institutas",
+  "selo": "Tradução própria da IRVP, em revisão",
+  "arquivo": "data/obra-institutas-pt.js",
+  "partes": [
+   {
+    "id": "prefacios",
+    "titulo": "Prefácios, dedicatória e sumário",
+    "secoes": 5
+   },
+   {
+    "id": "livro1",
+    "titulo": "Livro I — O conhecimento de Deus Criador",
+    "secoes": 19
+   },
+   {
+    "id": "livro2",
+    "titulo": "Livro II — O conhecimento de Deus Redentor em Cristo",
+    "secoes": 18
+   },
+   {
+    "id": "livro3",
+    "titulo": "Livro III — O modo de receber a graça de Cristo",
+    "secoes": 26
+   },
+   {
+    "id": "livro4",
+    "titulo": "Livro IV — Os meios exteriores: a Igreja",
+    "secoes": 20
+   }
+  ]
+ },
+ {
   "id": "westminster",
   "nome": "Padrões de Westminster",
   "nome_curto": "Westminster",
@@ -536,7 +581,8 @@ Biblia.registrarObras([
     "titulo": "Livro IV — Os meios exteriores: a Igreja",
     "secoes": 20
    }
-  ]
+  ],
+  "traducao": "institutas-pt"
  },
  {
   "id": "batista1646",

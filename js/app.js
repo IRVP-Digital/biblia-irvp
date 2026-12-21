@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.19.1" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.20.0" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     leituraSimples: false, dicaSimples: false,
@@ -1452,7 +1452,9 @@
       var colunaEn = origem ? '<h3 class="titulo-secao-obra" lang="en">' + esc(origem.titulo) + "</h3>" +
         '<div class="texto-obra" lang="en">' + origem.html + "</div>" : "";
       var texto;
-      if (modo === "en" && origem) texto = '<p class="dica">Original em inglês, domínio público, como foi publicado.</p>' + colunaEn;
+      // As caixas "Atenção" da IRVP ficam no texto em português; no original em inglês elas vêm no alto, para quem lê só o inglês.
+      var avisosPt = (aqui.secao.html.match(/<p class="aviso-doutrina"[^>]*>.*?<\/p>/g) || []).join("");
+      if (modo === "en" && origem) texto = '<p class="dica">Original em inglês, domínio público, como foi publicado.</p>' + avisosPt + colunaEn;
       else if (modo === "lado" && origem) texto = '<div class="obra-lado"><div class="coluna-obra">' + colunaPt + '</div><div class="coluna-obra">' + colunaEn + "</div></div>";
       else texto = colunaPt;
       var credito = ficha.original
