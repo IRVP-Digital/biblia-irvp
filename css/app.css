@@ -211,6 +211,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: var(--papel); font-size: 24px; line-height: 1; color: var(--texto);
 }
 .seta:disabled { opacity: .35; cursor: default; }
+/* Tamanho da letra: A− e A+ (toque de 44 px) na barra de leitura e em Ajustes */
+.letra { display: inline-flex; gap: 6px; flex: none; }
+.letra button, .letra-ajuste button {
+  min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid var(--linha); border-radius: var(--raio);
+  background: var(--papel); color: var(--texto); font: 700 16px var(--sans); cursor: pointer;
+}
+.letra button[aria-disabled="true"], .letra-ajuste button[aria-disabled="true"] { opacity: .35; cursor: default; }
+.letra button:focus-visible, .letra-ajuste button:focus-visible { outline: 2px solid var(--dourado); outline-offset: 2px; }
+.letra-ajuste { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.letra-ajuste .letra-nome { flex: 1 1 8em; font-weight: 600; }
 .versoes { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-left: auto; font-size: 13px; color: var(--suave); }
 .versoes label { display: flex; align-items: center; gap: 6px; }
 .versoes label[hidden] { display: none; }
@@ -391,7 +401,7 @@ html [lang="hbo"] { font-family: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "
 }
 .painel-topo h2 { margin: 0; font: 600 20px/1.2 var(--serif); }
 .painel-topo button { width: 44px; height: 44px; border: 1px solid #ffffff40; border-radius: 50%; background: transparent; color: #fff; font-size: 18px; }
-.painel-corpo { flex: 1; overflow: auto; padding: 14px 18px 40px; font-size: 15px; }
+.painel-corpo { flex: 1; overflow: auto; padding: 14px 18px 40px; font-size: calc(var(--tam-texto, 19px) * .79); overflow-wrap: break-word; }
 .painel-corpo h3 { margin: 22px 0 8px; font: 600 15px/1.3 var(--sans); color: var(--ocre); letter-spacing: .03em; text-transform: uppercase; }
 .painel-corpo h3:first-child { margin-top: 4px; }
 .painel-corpo label { display: block; margin: 10px 0 4px; font-weight: 600; }
@@ -698,6 +708,7 @@ html[data-modo="escuro"] .etiqueta.ativa { background: var(--dourado); color: va
   .barra-leitura { padding: 6px 10px; gap: 6px 8px; }
   .barra-leitura h1 { font-size: 20px; flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seta { width: 40px; height: 40px; flex: none; }
+  .versoes .letra { flex: 1 1 100%; justify-content: center; }
   .versoes { flex-wrap: wrap; gap: 6px 8px; }
   /* cada caixa com o seu rótulo visível (Versão, Comparar, 3ª versão, 4ª versão), em letra pequena */
   .versoes label { flex: 1 1 42%; min-width: 0; flex-direction: column; align-items: stretch; gap: 1px; }

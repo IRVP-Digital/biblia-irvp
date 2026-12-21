@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.18.2" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.19.1" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     leituraSimples: false, dicaSimples: false,
@@ -216,6 +216,28 @@
     return TEMAS.some(function (t) { return t.id === prefs.tema && t.id !== "auto"; }) ? prefs.tema : "creme";
   }
 
+  /** Letra menor/maior (A− e A+): um passo por clique, salvo nas preferências do aparelho. */
+  function atualizarBotoesLetra() {
+    var i = Texto.passoDaLetra(prefs.fonte), passo = Texto.LETRA_PASSOS[i];
+    document.querySelectorAll("[data-letra]").forEach(function (b) {
+      var d = +b.getAttribute("data-letra");
+      b.setAttribute("aria-disabled", (d < 0 && i === 0) || (d > 0 && i === Texto.LETRA_PASSOS.length - 1) ? "true" : "false");
+    });
+    var nome = document.getElementById("letra-nome");
+    if (nome) nome.textContent = passo.nome + " (" + (i + 1) + " de " + Texto.LETRA_PASSOS.length + ")";
+  }
+  function mudarLetra(delta) {
+    var antes = Texto.passoDaLetra(prefs.fonte), i = Texto.letraVizinha(prefs.fonte, delta), passo = Texto.LETRA_PASSOS[i];
+    if (i === antes && Texto.LETRA_PASSOS[antes].px === prefs.fonte) {
+      aviso(delta < 0 ? "A letra já está no menor tamanho." : "A letra já está no maior tamanho.", 2500);
+      return;
+    }
+    prefs.fonte = passo.px;
+    salvarPrefs();
+    aplicarAparencia();
+    aviso("Tamanho da letra: " + passo.nome + " (" + (i + 1) + " de " + Texto.LETRA_PASSOS.length + ")", 2000);
+  }
+
   function aplicarAparencia() {
     var efetivo = temaEfetivo();
     var dados = TEMAS.filter(function (t) { return t.id === efetivo; })[0];
@@ -223,6 +245,7 @@
     document.documentElement.setAttribute("data-modo", dados.escuro ? "escuro" : "claro");
     document.documentElement.style.colorScheme = dados.escuro ? "dark" : "light";
     document.documentElement.style.setProperty("--tam-texto", prefs.fonte + "px");
+    atualizarBotoesLetra();
     document.body.classList.toggle("sem-notas", !prefs.notasRodape);
     document.body.classList.toggle("letras-vermelhas", !!prefs.letrasVermelhas);
     var cor = dados.barra || "#101b34";
@@ -3370,8 +3393,10 @@
     };
     var html =
       "<h3>Aparência</h3><fieldset class=\"escolha-tema\"><legend>Tema de cores</legend>" + escolhaTema() + "</fieldset>" +
-      '<label for="tam-fonte">Tamanho da letra: <b id="valor-fonte">' + prefs.fonte + "</b></label>" +
-      '<input type="range" id="tam-fonte" min="15" max="30" step="1" value="' + prefs.fonte + '">' +
+      '<div class="letra-ajuste" role="group" aria-label="Tamanho da letra"><span>Tamanho da letra:</span>' +
+      '<button type="button" data-letra="-1" aria-label="Letra menor">A−</button>' +
+      '<button type="button" data-letra="1" aria-label="Letra maior">A+</button>' +
+      '<span class="letra-nome" id="letra-nome"></span></div>' +
       '<p class="amostra">No princípio era o Verbo, e o Verbo estava com Deus.</p>' +
       "<h3>Texto</h3>" +
       '<fieldset><legend>Disposição do texto</legend>' + disposicao("versos", "Um versículo por linha") +
@@ -3430,13 +3455,7 @@
       corpo.querySelectorAll('input[name="disposicao"]').forEach(function (r) {
         r.addEventListener("change", function () { alternarParagrafos(r.value === "paragrafos"); mostrarDica(); });
       });
-      var faixa = corpo.querySelector("#tam-fonte");
-      faixa.addEventListener("input", function () {
-        prefs.fonte = +faixa.value;
-        corpo.querySelector("#valor-fonte").textContent = faixa.value;
-        aplicarAparencia();
-      });
-      faixa.addEventListener("change", salvarPrefs);
+      atualizarBotoesLetra();
       corpo.querySelector("#opt-notas").addEventListener("change", function (e) { prefs.notasRodape = e.target.checked; salvarPrefs(); aplicarAparencia(); });
       corpo.querySelector("#opt-vermelho").addEventListener("change", function (e) { prefs.letrasVermelhas = e.target.checked; salvarPrefs(); aplicarAparencia(); });
       corpo.querySelector("#opt-cantilacao").addEventListener("change", function (e) { prefs.cantilacao = e.target.checked; salvarPrefs(); redesenharNoLugar(); });
@@ -3701,6 +3720,10 @@
 
     el.formIr.addEventListener("submit", function (e) { e.preventDefault(); irPara(el.campoIr.value); });
     el.capAnterior.addEventListener("click", function () { var c = capituloVizinho(-1); if (c) navegar(c.livro, c.cap); });
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-letra]");
+      if (b) mudarLetra(+b.getAttribute("data-letra"));
+    });
     el.capSeguinte.addEventListener("click", function () { var c = capituloVizinho(1); if (c) navegar(c.livro, c.cap); });
 
     el.selVersao.addEventListener("change", function () {

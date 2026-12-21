@@ -42,12 +42,16 @@
   <h1 id="titulo-cap">Carregando…</h1>
   <button type="button" id="cap-seguinte" class="seta" aria-label="Próximo capítulo" title="Próximo capítulo (seta para a direita)">›</button>
   <button type="button" id="favoritar" class="seta estrela" aria-pressed="false" aria-label="Marcar esta passagem como favorita" title="Marcar esta passagem como favorita">☆</button>
-  <button type="button" id="alternar-versoes" class="alternar-versoes" aria-expanded="false" aria-controls="versoes" title="Escolher a versão e as versões para comparar">Versões</button>
+  <button type="button" id="alternar-versoes" class="alternar-versoes" aria-expanded="false" aria-controls="versoes" title="Escolher a versão, as versões para comparar e o tamanho da letra">Versões</button>
   <div class="versoes" id="versoes">
     <label><span class="rotulo">Versão</span> <select id="sel-versao"></select></label>
     <label><span class="rotulo">Comparar</span> <select id="sel-comparar"><option value="">Sem comparação</option></select></label>
     <label hidden><span class="rotulo">3ª versão</span> <select id="sel-comparar2"></select></label>
     <label hidden><span class="rotulo">4ª versão</span> <select id="sel-comparar3"></select></label>
+    <span class="letra" role="group" aria-label="Tamanho da letra">
+      <button type="button" id="letra-menos" data-letra="-1" aria-label="Letra menor" title="Letra menor">A−</button>
+      <button type="button" id="letra-mais" data-letra="1" aria-label="Letra maior" title="Letra maior">A+</button>
+    </span>
   </div>
   <div id="roteiro" class="roteiro" role="group" aria-label="Lista de versículos em sequência" hidden>
     <button type="button" id="roteiro-anterior" class="botao-roteiro" aria-label="Versículo anterior da lista">‹<span class="palavra-roteiro"> Anterior</span></button>

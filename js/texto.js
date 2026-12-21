@@ -172,7 +172,26 @@
     return o.referenciaAntes ? cabecalho + "\n" + corpo : corpo + "\n— " + cabecalho;
   }
 
+  // ---- Tamanho da letra: seis passos simples (px do texto bíblico); o app guarda o px em prefs.fonte ----
+  var LETRA_PASSOS = [
+    { px: 16, nome: "Pequena" }, { px: 19, nome: "Normal" }, { px: 22, nome: "Grande" },
+    { px: 26, nome: "Maior" }, { px: 30, nome: "Muito grande" }, { px: 34, nome: "Gigante" }
+  ];
+  /** Índice (0 a 5) do passo mais próximo de um tamanho guardado; valor estranho cai em "Normal". */
+  function passoDaLetra(px) {
+    var n = Number(px);
+    if (!isFinite(n) || n <= 0) return 1;
+    var melhor = 0;
+    LETRA_PASSOS.forEach(function (p, i) { if (Math.abs(p.px - n) < Math.abs(LETRA_PASSOS[melhor].px - n)) melhor = i; });
+    return melhor;
+  }
+  /** O passo vizinho (delta -1 ou +1), sem passar das pontas. */
+  function letraVizinha(px, delta) {
+    return Math.max(0, Math.min(LETRA_PASSOS.length - 1, passoDaLetra(px) + delta));
+  }
+
   return {
+    LETRA_PASSOS: LETRA_PASSOS, passoDaLetra: passoDaLetra, letraVizinha: letraVizinha,
     normalizar: normalizar, removerEtiquetas: removerEtiquetas, escaparHtml: escaparHtml, montarCopia: montarCopia,
     removerStrong: removerStrong, strongParaHtml: strongParaHtml,
     palavrasOriginais: palavrasOriginais, glosaCurta: glosaCurta, glosaDaForma: glosaDaForma, chaveDaForma: chaveDaForma,
