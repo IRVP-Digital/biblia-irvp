@@ -1037,6 +1037,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-1JN-pt.js"
     }
    ],
+   "1PE": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-calvino-1PE-pt.js"
+    }
+   ],
    "1TH": [
     {
      "de": 1,
@@ -1144,7 +1151,7 @@ Biblia.registrarComentarios([
    ]
   },
   "tamanho_mb": 43,
-  "tamanho_bytes": 44587768
+  "tamanho_bytes": 44904651
  },
  {
   "id": "henry",
