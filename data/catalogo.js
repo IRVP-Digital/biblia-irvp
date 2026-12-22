@@ -1037,6 +1037,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-1TH-pt.js"
     }
    ],
+   "1TI": [
+    {
+     "de": 1,
+     "ate": 6,
+     "arquivo": "data/com-calvino-1TI-pt.js"
+    }
+   ],
    "2CO": [
     {
      "de": 1,
@@ -1049,6 +1056,13 @@ Biblia.registrarComentarios([
      "de": 1,
      "ate": 3,
      "arquivo": "data/com-calvino-2TH-pt.js"
+    }
+   ],
+   "2TI": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-calvino-2TI-pt.js"
     }
    ],
    "COL": [
@@ -1072,6 +1086,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-GAL-pt.js"
     }
    ],
+   "PHM": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-calvino-PHM-pt.js"
+    }
+   ],
    "PHP": [
     {
      "de": 1,
@@ -1085,10 +1106,17 @@ Biblia.registrarComentarios([
      "ate": 16,
      "arquivo": "data/com-calvino-ROM-pt.js"
     }
+   ],
+   "TIT": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-calvino-TIT-pt.js"
+    }
    ]
   },
   "tamanho_mb": 42,
-  "tamanho_bytes": 43805316
+  "tamanho_bytes": 43896746
  },
  {
   "id": "henry",
