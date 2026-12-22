@@ -1112,6 +1112,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-EPH-pt.js"
     }
    ],
+   "EXO": [
+    {
+     "de": 1,
+     "ate": 40,
+     "arquivo": "data/com-calvino-EXO-pt.js"
+    }
+   ],
    "GAL": [
     {
      "de": 1,
@@ -1219,8 +1226,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 52,
-  "tamanho_bytes": 54786000
+  "tamanho_mb": 54,
+  "tamanho_bytes": 56256824
  },
  {
   "id": "henry",
