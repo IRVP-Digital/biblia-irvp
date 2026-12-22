@@ -1107,6 +1107,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-GAL-pt.js"
     }
    ],
+   "HEB": [
+    {
+     "de": 1,
+     "ate": 13,
+     "arquivo": "data/com-calvino-HEB-pt.js"
+    }
+   ],
    "JAS": [
     {
      "de": 1,
@@ -1150,8 +1157,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 43,
-  "tamanho_bytes": 44904651
+  "tamanho_mb": 44,
+  "tamanho_bytes": 45714871
  },
  {
   "id": "henry",
