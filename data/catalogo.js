@@ -1051,6 +1051,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-2CO-pt.js"
     }
    ],
+   "2PE": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-calvino-2PE-pt.js"
+    }
+   ],
    "2TH": [
     {
      "de": 1,
@@ -1086,6 +1093,20 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-GAL-pt.js"
     }
    ],
+   "JAS": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-calvino-JAS-pt.js"
+    }
+   ],
+   "JUD": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-calvino-JUD-pt.js"
+    }
+   ],
    "PHM": [
     {
      "de": 1,
@@ -1116,7 +1137,7 @@ Biblia.registrarComentarios([
    ]
   },
   "tamanho_mb": 42,
-  "tamanho_bytes": 43896746
+  "tamanho_bytes": 44305290
  },
  {
   "id": "henry",
