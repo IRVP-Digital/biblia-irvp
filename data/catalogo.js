@@ -1105,6 +1105,18 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-COL-pt.js"
     }
    ],
+   "DAN": [
+    {
+     "de": 1,
+     "ate": 11,
+     "arquivo": "data/com-calvino-DAN-1-pt.js"
+    },
+    {
+     "de": 12,
+     "ate": 12,
+     "arquivo": "data/com-calvino-DAN-2-pt.js"
+    }
+   ],
    "DEU": [
     {
      "de": 1,
@@ -1124,6 +1136,18 @@ Biblia.registrarComentarios([
      "de": 1,
      "ate": 40,
      "arquivo": "data/com-calvino-EXO-pt.js"
+    }
+   ],
+   "EZK": [
+    {
+     "de": 1,
+     "ate": 20,
+     "arquivo": "data/com-calvino-EZK-1-pt.js"
+    },
+    {
+     "de": 21,
+     "ate": 21,
+     "arquivo": "data/com-calvino-EZK-2-pt.js"
     }
    ],
    "GAL": [
@@ -1268,8 +1292,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 58,
-  "tamanho_bytes": 60919320
+  "tamanho_mb": 61,
+  "tamanho_bytes": 64113006
  },
  {
   "id": "henry",
