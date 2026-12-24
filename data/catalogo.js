@@ -1171,11 +1171,25 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-JHN-2-pt.js"
     }
    ],
+   "JOS": [
+    {
+     "de": 1,
+     "ate": 24,
+     "arquivo": "data/com-calvino-JOS-pt.js"
+    }
+   ],
    "JUD": [
     {
      "de": 1,
      "ate": 1,
      "arquivo": "data/com-calvino-JUD-pt.js"
+    }
+   ],
+   "LAM": [
+    {
+     "de": 1,
+     "ate": 5,
+     "arquivo": "data/com-calvino-LAM-pt.js"
     }
    ],
    "LEV": [
@@ -1232,6 +1246,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-PHP-pt.js"
     }
    ],
+   "PSA": [
+    {
+     "de": 1,
+     "ate": 150,
+     "arquivo": "data/com-calvino-PSA-pt.js"
+    }
+   ],
    "ROM": [
     {
      "de": 1,
@@ -1247,8 +1268,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 56,
-  "tamanho_bytes": 58865355
+  "tamanho_mb": 58,
+  "tamanho_bytes": 60919320
  },
  {
   "id": "henry",
