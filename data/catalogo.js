@@ -1105,6 +1105,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-COL-pt.js"
     }
    ],
+   "DEU": [
+    {
+     "de": 1,
+     "ate": 34,
+     "arquivo": "data/com-calvino-DEU-pt.js"
+    }
+   ],
    "EPH": [
     {
      "de": 1,
@@ -1171,6 +1178,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-JUD-pt.js"
     }
    ],
+   "LEV": [
+    {
+     "de": 1,
+     "ate": 27,
+     "arquivo": "data/com-calvino-LEV-pt.js"
+    }
+   ],
    "LUK": [
     {
      "de": 1,
@@ -1195,6 +1209,13 @@ Biblia.registrarComentarios([
      "de": 1,
      "ate": 16,
      "arquivo": "data/com-calvino-MRK-pt.js"
+    }
+   ],
+   "NUM": [
+    {
+     "de": 1,
+     "ate": 36,
+     "arquivo": "data/com-calvino-NUM-pt.js"
     }
    ],
    "PHM": [
@@ -1226,8 +1247,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 54,
-  "tamanho_bytes": 56256824
+  "tamanho_mb": 56,
+  "tamanho_bytes": 58865355
  },
  {
   "id": "henry",
