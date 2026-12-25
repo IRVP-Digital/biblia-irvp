@@ -1098,6 +1098,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-ACT-2-pt.js"
     }
    ],
+   "AMO": [
+    {
+     "de": 1,
+     "ate": 9,
+     "arquivo": "data/com-calvino-AMO-pt.js"
+    }
+   ],
    "COL": [
     {
      "de": 1,
@@ -1219,6 +1226,20 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-JHN-2-pt.js"
     }
    ],
+   "JOL": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-calvino-JOL-pt.js"
+    }
+   ],
+   "JON": [
+    {
+     "de": 1,
+     "ate": 4,
+     "arquivo": "data/com-calvino-JON-pt.js"
+    }
+   ],
    "JOS": [
     {
      "de": 1,
@@ -1266,11 +1287,25 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-MAT-2-pt.js"
     }
    ],
+   "MIC": [
+    {
+     "de": 1,
+     "ate": 7,
+     "arquivo": "data/com-calvino-MIC-pt.js"
+    }
+   ],
    "MRK": [
     {
      "de": 1,
      "ate": 16,
      "arquivo": "data/com-calvino-MRK-pt.js"
+    }
+   ],
+   "NAM": [
+    {
+     "de": 1,
+     "ate": 3,
+     "arquivo": "data/com-calvino-NAM-pt.js"
     }
    ],
    "NUM": [
@@ -1316,8 +1351,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 65,
-  "tamanho_bytes": 68317217
+  "tamanho_mb": 67,
+  "tamanho_bytes": 70330989
  },
  {
   "id": "henry",
