@@ -1176,6 +1176,30 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-HEB-pt.js"
     }
    ],
+   "HOS": [
+    {
+     "de": 1,
+     "ate": 14,
+     "arquivo": "data/com-calvino-HOS-pt.js"
+    }
+   ],
+   "ISA": [
+    {
+     "de": 1,
+     "ate": 24,
+     "arquivo": "data/com-calvino-ISA-1-pt.js"
+    },
+    {
+     "de": 25,
+     "ate": 45,
+     "arquivo": "data/com-calvino-ISA-2-pt.js"
+    },
+    {
+     "de": 46,
+     "ate": 48,
+     "arquivo": "data/com-calvino-ISA-3-pt.js"
+    }
+   ],
    "JAS": [
     {
      "de": 1,
@@ -1292,8 +1316,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 61,
-  "tamanho_bytes": 64113006
+  "tamanho_mb": 65,
+  "tamanho_bytes": 68317217
  },
  {
   "id": "henry",
