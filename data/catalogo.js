@@ -696,7 +696,7 @@ Biblia.registrarComentarios([
     },
     {
      "de": 46,
-     "ate": 48,
+     "ate": 66,
      "arquivo": "data/com-calvino-ISA-3.js"
     }
    ],
@@ -1217,7 +1217,7 @@ Biblia.registrarComentarios([
     },
     {
      "de": 46,
-     "ate": 48,
+     "ate": 66,
      "arquivo": "data/com-calvino-ISA-3-pt.js"
     }
    ],
@@ -1408,8 +1408,8 @@ Biblia.registrarComentarios([
     }
    ]
   },
-  "tamanho_mb": 73,
-  "tamanho_bytes": 76579784
+  "tamanho_mb": 75,
+  "tamanho_bytes": 78519503
  },
  {
   "id": "henry",
