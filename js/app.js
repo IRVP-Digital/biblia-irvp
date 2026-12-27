@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.22.11" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.22.12" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     leituraSimples: false, dicaSimples: false,
@@ -1423,13 +1423,13 @@
   }
 
   /** O Peregrino e Manhã e Noite citam a Bíblia no meio do texto: cada referência vira um botão que abre a passagem. */
-  function tocarReferencias(raizes) {
+  function tocarReferencias(raizes, soCapitulo) {
     Array.prototype.forEach.call(raizes, function (raiz) {
       var nos = [], andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT), no;
       while ((no = andar.nextNode())) nos.push(no);
       nos.forEach(function (texto) {
         var resto = texto, lido = 0;
-        Refs.localizar(texto.nodeValue).forEach(function (a) {
+        Refs.localizar(texto.nodeValue, soCapitulo).forEach(function (a) {
           var meio = resto.splitText(a.inicio - lido);
           resto = meio.splitText(a.fim - a.inicio);
           lido = a.fim;
@@ -1781,12 +1781,14 @@
         var hash = "#/" + r.livro + "/" + r.cap + (r.alvo.length ? "/" + Refs.alvoParaHash(r.alvo, r.fim) : "");
         return '<a class="ref" data-topico-ref="' + esc(ref[0]) + '" href="' + esc(hash) + '">' + esc(ref[1]) + "</a>";
       }).join("; ");
-      return '<li class="item-topico nivel-' + item[0] + '">' + esc(item[1]) + (refs ? '<span class="refs-topico">' + refs + "</span>" : "") + "</li>";
+      return '<li class="item-topico nivel-' + item[0] + '"><span class="txt-topico">' + esc(item[1]) + "</span>" + (refs ? '<span class="refs-topico">' + refs + "</span>" : "") + "</li>";
     }).join("");
     abrirPainel("topicos", TOPICOS[estado.topicos.dados.id].nome,
       '<p class="nav-easton"><button type="button" class="link" data-topicos-lista>‹ Todos os assuntos</button></p>' +
       '<h3 class="titulo-easton">' + esc(a[0]) + ' <small lang="en">(' + esc(a[1]) + ")</small></h3>" +
       '<ul class="itens-topico">' + itens + "</ul>" + creditoTopicos(estado.topicos.dados.id));
+    // Alguns itens citam a passagem dentro do próprio texto ("Ed 7", "At 26:2,3").
+    tocarReferencias(el.painelCorpo.querySelectorAll(".txt-topico"), true);
     el.painelCorpo.scrollTop = 0;
   }
 

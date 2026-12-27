@@ -96,12 +96,12 @@
       "Cânticos 1.4") e também "Salmo 23". Devolve [{inicio, fim, ref}], na ordem do texto. */
   var RE_NO_TEXTO = /(?:[1-3]\s?)?(?:Song of Solomon|[A-ZÀ-Ú][A-Za-zÀ-ÿ]*)\.?\s\d+(?:[:.]\s?\d+(?:\s?[-–]\s?\d+(?![:.]?\d))?(?:,\s?\d+(?!\d|[:.]\d|\s[A-ZÀ-Ú]))*)?/g;
   var RE_CONTINUA = /^(\s*[;,]\s*)(\d+:\d+(?:[-–]\d+(?![:.]?\d))?)(?![\d:])/;
-  function localizar(texto) {
+  function localizar(texto, soCapitulo) {
     var achados = [], m;
     RE_NO_TEXTO.lastIndex = 0;
     while ((m = RE_NO_TEXTO.exec(String(texto || "")))) {
       var trecho = m[0];
-      if (!/\d[:.]\s?\d/.test(trecho) && !/^(Salmos?|Psalms?)\s/.test(trecho)) continue;
+      if (!soCapitulo && !/\d[:.]\s?\d/.test(trecho) && !/^(Salmos?|Psalms?)\s/.test(trecho)) continue;
       var ref = analisar(trecho.replace(/([:.,])\s+(?=\d)/g, "$1"));
       if (ref.erro) continue;
       var fim = m.index + trecho.length;
