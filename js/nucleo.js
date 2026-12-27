@@ -23,6 +23,7 @@
   var glosasForma = null;   // glosas por forma da palavra (ver ferramentas/gerar_glosas_forma.py)
   var estudosIrvp = null;   // índice dos estudos do site (ver ferramentas/gerar_estudos_irvp.py)
   var easton = null;        // Dicionário bíblico (Easton) em português (ver ferramentas/gerar_easton.py)
+  var topicos = {};         // Tópicos de Torrey e de Nave (ver ferramentas/gerar_torrey.py e gerar_nave.py)
   var eastonEn = null;      // original em inglês dos verbetes traduzidos
   var esperando = {};
 
@@ -144,6 +145,17 @@
     carregarEastonEn: function () {
       if (eastonEn) return Promise.resolve(eastonEn);
       return carregarArquivo("easton-en", "data/easton-en.js", "o original do dicionário bíblico");
+    },
+
+    /** Tópicos de Torrey: data/torrey.js, carregado sob demanda. */
+    registrarTopicos: function (dados) {
+      topicos[dados.id] = dados;
+      avisarEspera("topicos:" + dados.id, dados);
+    },
+
+    carregarTopicos: function (id) {
+      if (topicos[id]) return Promise.resolve(topicos[id]);
+      return carregarArquivo("topicos:" + id, "data/" + id + ".js", "os tópicos");
     },
 
     registrarNotasStrong: function (dados) {

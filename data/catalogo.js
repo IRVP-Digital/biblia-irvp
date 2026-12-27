@@ -611,6 +611,214 @@ Biblia.registrarObras([
     "secoes": 23
    }
   ]
+ },
+ {
+  "id": "peregrino-pt",
+  "nome": "O Peregrino (John Bunyan)",
+  "nome_curto": "O Peregrino",
+  "idioma": "pt",
+  "descricao": "A caminhada de Cristão da Cidade da Destruição à Cidade Celestial (Parte 1). Leitura devocional e de discipulado. Tradução própria da IRVP (2026), em revisão; o original em inglês fica a um toque.",
+  "fonte": "Projeto Gutenberg, ebook 131",
+  "fonte_url": "https://www.gutenberg.org/ebooks/131",
+  "licenca": {
+   "nome": "Tradução própria da IRVP (2026), em revisão; original em domínio público",
+   "url": "https://www.gutenberg.org/policy/permission.html",
+   "credito": "John Bunyan, The Pilgrim's Progress (1678), Parte 1. Domínio público. Texto digital: Projeto Gutenberg, ebook 131.",
+   "evidencia": "Obra de 1678; o cabeçalho do Gutenberg não entra no app."
+  },
+  "arquivo": "data/obra-peregrino-pt.js",
+  "partes": [
+   {
+    "id": "peregrino",
+    "titulo": "O Peregrino",
+    "secoes": 27
+   }
+  ],
+  "original": "peregrino",
+  "selo": "Tradução própria da IRVP, em revisão"
+ },
+ {
+  "id": "peregrino",
+  "nome": "The Pilgrim's Progress (John Bunyan)",
+  "nome_curto": "O Peregrino",
+  "idioma": "en",
+  "descricao": "Part 1, the original English text.",
+  "fonte": "Projeto Gutenberg, ebook 131",
+  "fonte_url": "https://www.gutenberg.org/ebooks/131",
+  "licenca": {
+   "nome": "Domínio público",
+   "url": "https://www.gutenberg.org/policy/permission.html",
+   "credito": "John Bunyan, The Pilgrim's Progress (1678), Parte 1. Domínio público. Texto digital: Projeto Gutenberg, ebook 131.",
+   "evidencia": "Obra de 1678; o cabeçalho do Gutenberg não entra no app."
+  },
+  "arquivo": "data/obra-peregrino.js",
+  "partes": [
+   {
+    "id": "peregrino",
+    "titulo": "The Pilgrim's Progress",
+    "secoes": 27
+   }
+  ],
+  "traducao": "peregrino-pt"
+ },
+ {
+  "id": "manha-noite-pt",
+  "nome": "Manhã e Noite (C. H. Spurgeon)",
+  "nome_curto": "Manhã e Noite",
+  "idioma": "pt",
+  "descricao": "Devocional de Spurgeon, com uma leitura de manhã e outra à noite para cada dia do ano. Tradução própria da IRVP (2026), em revisão; o original em inglês fica a um toque.",
+  "fonte": "CrossWire Bible Society, módulo SME (texto do CCEL)",
+  "fonte_url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=SME",
+  "licenca": {
+   "nome": "Tradução própria da IRVP (2026), em revisão; original em domínio público",
+   "url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=SME",
+   "credito": "C. H. Spurgeon, Morning and Evening. Domínio público. Texto digital: módulo SWORD SME, CrossWire Bible Society (CCEL).",
+   "evidencia": "DistributionLicense=Public Domain no .conf do módulo."
+  },
+  "arquivo": "data/obra-manha-noite-pt.js",
+  "partes": [
+   {
+    "id": "mn-01",
+    "titulo": "Janeiro",
+    "secoes": 31
+   },
+   {
+    "id": "mn-02",
+    "titulo": "Fevereiro",
+    "secoes": 29
+   },
+   {
+    "id": "mn-03",
+    "titulo": "Março",
+    "secoes": 31
+   },
+   {
+    "id": "mn-04",
+    "titulo": "Abril",
+    "secoes": 30
+   },
+   {
+    "id": "mn-05",
+    "titulo": "Maio",
+    "secoes": 31
+   },
+   {
+    "id": "mn-06",
+    "titulo": "Junho",
+    "secoes": 30
+   },
+   {
+    "id": "mn-07",
+    "titulo": "Julho",
+    "secoes": 31
+   },
+   {
+    "id": "mn-08",
+    "titulo": "Agosto",
+    "secoes": 31
+   },
+   {
+    "id": "mn-09",
+    "titulo": "Setembro",
+    "secoes": 30
+   },
+   {
+    "id": "mn-10",
+    "titulo": "Outubro",
+    "secoes": 31
+   },
+   {
+    "id": "mn-11",
+    "titulo": "Novembro",
+    "secoes": 30
+   },
+   {
+    "id": "mn-12",
+    "titulo": "Dezembro",
+    "secoes": 31
+   }
+  ],
+  "original": "manha-noite",
+  "selo": "Tradução própria da IRVP, em revisão"
+ },
+ {
+  "id": "manha-noite",
+  "nome": "Morning and Evening (C. H. Spurgeon)",
+  "nome_curto": "Manhã e Noite",
+  "idioma": "en",
+  "descricao": "Daily readings, the original English text.",
+  "fonte": "CrossWire Bible Society, módulo SME (texto do CCEL)",
+  "fonte_url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=SME",
+  "licenca": {
+   "nome": "Domínio público",
+   "url": "https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=SME",
+   "credito": "C. H. Spurgeon, Morning and Evening. Domínio público. Texto digital: módulo SWORD SME, CrossWire Bible Society (CCEL).",
+   "evidencia": "DistributionLicense=Public Domain no .conf do módulo."
+  },
+  "arquivo": "data/obra-manha-noite.js",
+  "partes": [
+   {
+    "id": "mn-01",
+    "titulo": "January",
+    "secoes": 31
+   },
+   {
+    "id": "mn-02",
+    "titulo": "February",
+    "secoes": 29
+   },
+   {
+    "id": "mn-03",
+    "titulo": "March",
+    "secoes": 31
+   },
+   {
+    "id": "mn-04",
+    "titulo": "April",
+    "secoes": 30
+   },
+   {
+    "id": "mn-05",
+    "titulo": "May",
+    "secoes": 31
+   },
+   {
+    "id": "mn-06",
+    "titulo": "June",
+    "secoes": 30
+   },
+   {
+    "id": "mn-07",
+    "titulo": "July",
+    "secoes": 31
+   },
+   {
+    "id": "mn-08",
+    "titulo": "August",
+    "secoes": 31
+   },
+   {
+    "id": "mn-09",
+    "titulo": "September",
+    "secoes": 30
+   },
+   {
+    "id": "mn-10",
+    "titulo": "October",
+    "secoes": 31
+   },
+   {
+    "id": "mn-11",
+    "titulo": "November",
+    "secoes": 30
+   },
+   {
+    "id": "mn-12",
+    "titulo": "December",
+    "secoes": 31
+   }
+  ],
+  "traducao": "manha-noite-pt"
  }
 ]);
 Biblia.registrarComentarios([

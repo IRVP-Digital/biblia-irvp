@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.22.10" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.22.11" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     leituraSimples: false, dicaSimples: false,
@@ -1359,7 +1359,13 @@
       '<ul class="lista-obras">' + itens +
       '<li class="ficha-dicionario"><button type="button" class="nome-obra" data-abrir-easton>Dicionário bíblico (Easton)</button>' +
       '<p class="selo-traducao">Tradução própria da IRVP, em revisão.</p>' +
-      "<p>Explica pessoas, lugares, costumes e ensinos da Bíblia, com links para as passagens. É traduzido aos poucos: novos verbetes chegam a cada atualização.</p></li></ul>");
+      "<p>Explica pessoas, lugares, costumes e ensinos da Bíblia, com links para as passagens. É traduzido aos poucos: novos verbetes chegam a cada atualização.</p></li>" +
+      '<li class="ficha-dicionario"><button type="button" class="nome-obra" data-abrir-topicos="torrey">Tópicos de Torrey</button>' +
+      '<p class="selo-traducao">Tradução própria da IRVP, em revisão.</p>' +
+      "<p>Procure um assunto, como oração ou perdão, e veja os versículos que tratam dele. Bom para o sermão, a EBD e os pequenos grupos.</p></li>" +
+      '<li class="ficha-dicionario"><button type="button" class="nome-obra" data-abrir-topicos="nave">Tópicos de Nave</button>' +
+      '<p class="selo-traducao">Tradução própria da IRVP, em revisão.</p>' +
+      "<p>O índice de assuntos mais completo: mais de 5 mil temas, pessoas e lugares, com as passagens.</p></li></ul>");
   }
 
   function fichaObra(id) { return Biblia.obras.filter(function (o) { return o.id === id; })[0]; }
@@ -1416,6 +1422,29 @@
     return modo;
   }
 
+  /** O Peregrino e Manhã e Noite citam a Bíblia no meio do texto: cada referência vira um botão que abre a passagem. */
+  function tocarReferencias(raizes) {
+    Array.prototype.forEach.call(raizes, function (raiz) {
+      var nos = [], andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT), no;
+      while ((no = andar.nextNode())) nos.push(no);
+      nos.forEach(function (texto) {
+        var resto = texto, lido = 0;
+        Refs.localizar(texto.nodeValue).forEach(function (a) {
+          var meio = resto.splitText(a.inicio - lido);
+          resto = meio.splitText(a.fim - a.inicio);
+          lido = a.fim;
+          var alvo = Refs.alvoDeReferencia(a.ref).alvo;
+          var botao = document.createElement("button");
+          botao.type = "button";
+          botao.className = "link ref-obra";
+          botao.setAttribute("data-ir", a.ref.livro + "." + a.ref.cap + (alvo.length ? "." + alvo[0] + "-" + alvo[alvo.length - 1] : ""));
+          botao.textContent = meio.nodeValue;
+          meio.parentNode.replaceChild(botao, meio);
+        });
+      });
+    });
+  }
+
   /** Uma seção (capítulo ou pergunta), com anterior e seguinte em toda a obra. */
   function abrirSecao(id, secaoId, prova) {
     var ficha = fichaPadraoDaObra(id);
@@ -1460,12 +1489,14 @@
       var credito = ficha.original
         ? "Tradução própria da IRVP (2026), em revisão; original em domínio público."
         : esc(obra.licenca.nome) + ".";
+      var leitura = /^(peregrino|manha-noite)/.test(id);
       abrirPainel("estudo", ficha.nome_curto,
         seletor + navegacao +
         '<p class="dica parte-atual">' + esc(aqui.parte.titulo) + "</p>" + texto + navegacao +
-        '<p class="dica">Versículos de prova: toque no número. ' + credito + ' <button type="button" class="link" data-sobre-ficha="licenca-obra-' + esc(id) + '">Licença e crédito</button></p>');
+        '<p class="dica">' + (leitura ? "Toque numa referência para abrir a passagem. " : "Versículos de prova: toque no número. ") + credito + ' <button type="button" class="link" data-sobre-ficha="licenca-obra-' + esc(id) + '">Licença e crédito</button></p>');
       el.painel.classList.toggle("largo", modo === "lado" && !!origem);
       el.painelCorpo.scrollTop = 0;
+      if (leitura) tocarReferencias(el.painelCorpo.querySelectorAll(".texto-obra"));
       if (prova) {
         // vindo de "Confissões": mostra a nota de prova que cita o versículo
         var notas = el.painelCorpo.querySelectorAll(".texto-obra .prova");
@@ -1685,6 +1716,95 @@
       if (!livro) { aviso("Essa passagem não está na Bíblia protestante.", 4000); return true; }
       if (ehCelular()) fecharPainel();
       navegar(r.livro, Math.min(r.cap, livro.capitulos), r.alvo, false, r.fim);
+      return true;
+    }
+    return false;
+  }
+
+  // ------------------------------------------------------------------ Tópicos (Torrey e Nave)
+  var TOPICOS = {
+    torrey: { nome: "Tópicos de Torrey", credito: 'R. A. Torrey, <i>New Topical Textbook</i>, domínio público. Texto digital: módulo SWORD "Torrey", da CrossWire Bible Society.' },
+    nave: { nome: "Tópicos de Nave", credito: 'O. J. Nave, <i>Nave\'s Topical Bible</i>, domínio público. Texto digital: módulo SWORD "Nave", da CrossWire Bible Society (CCEL).' }
+  };
+  var LIMITE_TOPICOS = 200;    // assuntos mostrados por vez (o Nave tem mais de 5 mil)
+
+  function creditoTopicos(id) {
+    return '<p class="dica">' + TOPICOS[id].credito + "</p>";
+  }
+
+  /** Painel com a busca (em português ou inglês) e a lista dos assuntos. */
+  function painelTopicos(id) {
+    var titulo = TOPICOS[id].nome;
+    abrirPainel("topicos", titulo, '<p class="dica">Abrindo os tópicos…</p>');
+    Biblia.carregarTopicos(id).then(function (dados) {
+      if (estado.painel !== "topicos") return;
+      var T = estado.topicos;
+      if (!T || T.dados !== dados) {
+        var linhas = dados.assuntos.map(function (a, i) { return [String(i), a[0], a[1]]; });
+        T = estado.topicos = { dados: dados, ordenados: Easton.ordenar(linhas), busca: "", limite: LIMITE_TOPICOS };
+      }
+      abrirPainel("topicos", titulo,
+        '<p class="dica">Escolha um assunto para ver os versículos. Toque numa passagem para abri-la na Bíblia.</p>' +
+        '<p class="selo-traducao"><b>' + esc(dados.selo) + ".</b></p>" +
+        '<form class="busca-easton" id="topicos-form" role="search"><label for="topicos-busca">Procurar assunto</label>' +
+        '<input type="search" id="topicos-busca" autocomplete="off" placeholder="Ex.: oração, perdão, faith" value="' + esc(T.busca) + '"></form>' +
+        '<p class="dica" id="topicos-resumo" aria-live="polite"></p><ul class="lista-easton" id="topicos-lista"></ul>' + creditoTopicos(id),
+        function (corpo) {
+          var campo = corpo.querySelector("#topicos-busca");
+          corpo.querySelector("#topicos-form").addEventListener("submit", function (e) { e.preventDefault(); });
+          campo.addEventListener("input", function () { T.busca = campo.value; T.limite = LIMITE_TOPICOS; preencherListaTopicos(); });
+          preencherListaTopicos();
+        });
+    }, function (erro) {
+      if (estado.painel === "topicos") el.painelCorpo.innerHTML = '<p class="aviso-fixo">' + esc(erro.message) + " Sem internet, os tópicos só abrem se já foram abertos antes neste aparelho.</p>";
+    });
+  }
+
+  function preencherListaTopicos() {
+    var T = estado.topicos, lista = document.getElementById("topicos-lista");
+    if (!T || !lista) return;
+    var r = Easton.buscar({ faltam: [] }, T.ordenados, T.busca).traduzidos;
+    lista.innerHTML = r.slice(0, T.limite).map(function (v) {
+      return '<li><button type="button" class="link" data-topico="' + v[0] + '"><b>' + esc(v[1]) + "</b></button></li>";
+    }).join("") + (r.length > T.limite
+      ? '<li><button type="button" class="botao" data-topicos-mais>Mostrar mais (faltam ' + Easton.numero(r.length - T.limite) + ")</button></li>" : "");
+    document.getElementById("topicos-resumo").textContent = !T.busca.trim() ? r.length + " assuntos."
+      : r.length === 0 ? "Nenhum assunto com esse nome." : r.length === 1 ? "1 assunto encontrado." : r.length + " assuntos encontrados.";
+  }
+
+  function abrirTopico(indice) {
+    var a = estado.topicos.dados.assuntos[indice];
+    var itens = a[2].map(function (item) {
+      var refs = item[2].map(function (ref) {
+        var r = Easton.alvoDoCodigo(ref[0]), livro = r && Livros.porId(r.livro);
+        if (!livro) return esc(ref[1]);
+        var hash = "#/" + r.livro + "/" + r.cap + (r.alvo.length ? "/" + Refs.alvoParaHash(r.alvo, r.fim) : "");
+        return '<a class="ref" data-topico-ref="' + esc(ref[0]) + '" href="' + esc(hash) + '">' + esc(ref[1]) + "</a>";
+      }).join("; ");
+      return '<li class="item-topico nivel-' + item[0] + '">' + esc(item[1]) + (refs ? '<span class="refs-topico">' + refs + "</span>" : "") + "</li>";
+    }).join("");
+    abrirPainel("topicos", TOPICOS[estado.topicos.dados.id].nome,
+      '<p class="nav-easton"><button type="button" class="link" data-topicos-lista>‹ Todos os assuntos</button></p>' +
+      '<h3 class="titulo-easton">' + esc(a[0]) + ' <small lang="en">(' + esc(a[1]) + ")</small></h3>" +
+      '<ul class="itens-topico">' + itens + "</ul>" + creditoTopicos(estado.topicos.dados.id));
+    el.painelCorpo.scrollTop = 0;
+  }
+
+  /** Cliques nos Tópicos. Devolve true se tratou o clique. */
+  function cliqueTopicos(alvo, e) {
+    var abrir = alvo.closest("[data-abrir-topicos]");
+    if (abrir) { painelTopicos(abrir.getAttribute("data-abrir-topicos")); return true; }
+    if (estado.painel !== "topicos" || !estado.topicos) return false;
+    var botao = alvo.closest("[data-topico]");
+    if (botao) { abrirTopico(+botao.getAttribute("data-topico")); return true; }
+    if (alvo.closest("[data-topicos-lista]")) { painelTopicos(estado.topicos.dados.id); return true; }
+    if (alvo.closest("[data-topicos-mais]")) { estado.topicos.limite += LIMITE_TOPICOS * 2; preencherListaTopicos(); return true; }
+    var ref = alvo.closest("a[data-topico-ref]");
+    if (ref) {
+      e.preventDefault();
+      var r = Easton.alvoDoCodigo(ref.getAttribute("data-topico-ref"));
+      if (ehCelular()) fecharPainel();
+      navegar(r.livro, r.cap, r.alvo, false, r.fim);
       return true;
     }
     return false;
@@ -3646,7 +3766,7 @@
     var arquivos = Biblia.catalogo.map(function (v) { return v.arquivo; })
       .concat(Biblia.dicionarios.map(function (d) { return d.arquivo; }))
       .concat(Biblia.obras.map(function (o) { return o.arquivo; }))
-      .concat(["data/easton-pt.js", "data/easton-en.js"])
+      .concat(["data/easton-pt.js", "data/easton-en.js", "data/torrey.js", "data/nave.js"])
       .concat(Biblia.arquivoIndiceProvas() ? [Biblia.arquivoIndiceProvas()] : [])
       .concat(Biblia.fichaReferencias() ? Object.keys(Biblia.fichaReferencias().arquivos).map(function (l) { return Biblia.fichaReferencias().arquivos[l]; }) : [])
       .concat(Biblia.catalogo.reduce(function (lista, v) {
@@ -3698,7 +3818,7 @@
     var fichaRefs = Biblia.fichaReferencias();
     if (fichaRefs) partes.push(["sobre-referencias", "Referências cruzadas"]);
     if (Biblia.obras.length) partes.push(["sobre-obras", "Obras de estudo"]);
-    partes.push(["sobre-easton", "Dicionário bíblico (Easton)"]);
+    partes.push(["sobre-easton", "Dicionário bíblico (Easton)"], ["sobre-topicos", "Tópicos de Torrey"]);
     if (Biblia.comentarios.length) partes.push(["sobre-comentarios", "Comentários"]);
     partes.push(["sobre-atalhos", "Atalhos de teclado"], ["sobre-app", "Este aplicativo"]);
     var indice = '<nav class="indice-sobre" aria-label="Nesta página"><p><b>Nesta página:</b> ' +
@@ -3730,6 +3850,9 @@
             "<p><b>Licença:</b> " + esc(o.licenca.nome) + "</p><p><b>Crédito:</b> " + esc(o.licenca.credito) + "</p>" +
             '<p><b>Fonte:</b> <a href="' + esc(o.fonte_url) + '" target="_blank" rel="noopener">' + esc(o.fonte) + "</a></p></article>";
         }).join("") : "") +
+      '<h3 id="sobre-topicos">Tópicos de Torrey</h3><p>No botão <b>Estudo</b>. Tradução própria da IRVP (2026), em revisão, do <i>New Topical Textbook</i>, de R. A. Torrey.</p>' +
+      '<p><b>Licença:</b> domínio público. <b>Texto digital:</b> módulo SWORD "Torrey", da CrossWire Bible Society.</p>' +
+      '<p>Os <b>Tópicos de Nave</b> (<i>Nave\'s Topical Bible</i>, de O. J. Nave) seguem as mesmas condições: tradução própria da IRVP em revisão, original em domínio público, módulo SWORD "Nave".</p>' +
       '<h3 id="sobre-easton">Dicionário bíblico (Easton)</h3><p>No botão <b>Estudo</b>, no fim da lista. Verbetes sobre pessoas, lugares, costumes e ensinos da Bíblia, em português, com o original em inglês a um toque de distância. Alguns verbetes têm um aviso da IRVP onde Easton, que era presbiteriano, diverge da Confissão Batista de 1689.</p>' +
         '<article class="licenca" id="licenca-easton"><h4>Dicionário Bíblico de Easton (em português)</h4><p>Tradução própria da IRVP (2026), em revisão, do <i>Illustrated Bible Dictionary</i> de M. G. Easton (3ª edição, Thomas Nelson, 1897).</p>' +
         "<p><b>Licença:</b> domínio público.</p><p><b>Crédito:</b> Easton, 1897. Texto digital: módulo SWORD \"Easton\", da CrossWire Bible Society (texto do CCEL).</p>" +
@@ -3822,6 +3945,7 @@
       // Caixa "Adicionar à lista": tocar fora dela fecha (e o toque segue valendo para o que foi tocado).
       if (!el.escolherLista.hidden && !alvo.closest("#escolher-lista")) fecharEscolha(false);
       if (cliqueEaston(alvo, e)) return;
+      if (cliqueTopicos(alvo, e)) return;
       var opcaoLista = alvo.closest("[data-escolher-lista]");
       if (opcaoLista) { porNaLista(opcaoLista.getAttribute("data-escolher-lista")); return; }
       if (alvo.closest("[data-fechar-escolha]")) { fecharEscolha(true); return; }

@@ -92,6 +92,33 @@
       .filter(Boolean).map(analisar);
   }
 
+  /** Acha no meio de um texto corrido as referências com capítulo e versículo ("Is 64:6", "Acts 16:30,31",
+      "Cânticos 1.4") e também "Salmo 23". Devolve [{inicio, fim, ref}], na ordem do texto. */
+  var RE_NO_TEXTO = /(?:[1-3]\s?)?(?:Song of Solomon|[A-ZÀ-Ú][A-Za-zÀ-ÿ]*)\.?\s\d+(?:[:.]\s?\d+(?:\s?[-–]\s?\d+(?![:.]?\d))?(?:,\s?\d+(?!\d|[:.]\d|\s[A-ZÀ-Ú]))*)?/g;
+  var RE_CONTINUA = /^(\s*[;,]\s*)(\d+:\d+(?:[-–]\d+(?![:.]?\d))?)(?![\d:])/;
+  function localizar(texto) {
+    var achados = [], m;
+    RE_NO_TEXTO.lastIndex = 0;
+    while ((m = RE_NO_TEXTO.exec(String(texto || "")))) {
+      var trecho = m[0];
+      if (!/\d[:.]\s?\d/.test(trecho) && !/^(Salmos?|Psalms?)\s/.test(trecho)) continue;
+      var ref = analisar(trecho.replace(/([:.,])\s+(?=\d)/g, "$1"));
+      if (ref.erro) continue;
+      var fim = m.index + trecho.length;
+      achados.push({ inicio: m.index, fim: fim, ref: ref });
+      // "Is 64:6; 13:20": o que vem depois sem o nome do livro é do mesmo livro
+      var mais;
+      while ((mais = RE_CONTINUA.exec(String(texto).slice(fim)))) {
+        var outra = analisarNumeros(Livros.porId(ref.livro), mais[2].replace(/\s+/g, ""));
+        if (outra.erro) break;
+        achados.push({ inicio: fim + mais[1].length, fim: fim + mais[0].length, ref: outra });
+        fim += mais[0].length;
+      }
+      RE_NO_TEXTO.lastIndex = fim;
+    }
+    return achados;
+  }
+
   /** Escreve a referência. estilo "longo" = "João 3:16-18"; "curto" = "Jo 3.16-18". */
   function formatar(ref, estilo) {
     var livro = Livros.porId(ref.livro);
@@ -212,6 +239,7 @@
     estudosDaPassagem: estudosDaPassagem,
     analisar: analisar,
     analisarVarias: analisarVarias,
+    localizar: localizar,
     formatar: formatar,
     agruparVersiculos: agruparVersiculos,
     alvoDeReferencia: alvoDeReferencia,

@@ -855,6 +855,10 @@ body.projetando { overflow: hidden; }
 .busca-easton label { display: block; font: 600 .9em var(--sans); margin: 0 0 4px; }
 .busca-easton input { width: 100%; box-sizing: border-box; font: 16px var(--sans); padding: 9px 10px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--papel, #fff); color: var(--texto); }
 .contagem-easton { margin: 6px 0; font: .95em var(--sans); }
+.itens-topico { list-style: none; padding: 0; }
+.item-topico { margin: .6em 0; }
+.item-topico.nivel-2 { margin-left: 1.4em; }
+.refs-topico { display: block; }
 .lista-easton { list-style: none; margin: 0; padding: 0; }
 .lista-easton li { margin: 2px 0; }
 .lista-easton .link { text-align: left; min-height: 40px; }
