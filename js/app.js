@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.22.12" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.22.13" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     leituraSimples: false, dicaSimples: false,
@@ -1724,12 +1724,21 @@
   // ------------------------------------------------------------------ Tópicos (Torrey e Nave)
   var TOPICOS = {
     torrey: { nome: "Tópicos de Torrey", credito: 'R. A. Torrey, <i>New Topical Textbook</i>, domínio público. Texto digital: módulo SWORD "Torrey", da CrossWire Bible Society.' },
-    nave: { nome: "Tópicos de Nave", credito: 'O. J. Nave, <i>Nave\'s Topical Bible</i>, domínio público. Texto digital: módulo SWORD "Nave", da CrossWire Bible Society (CCEL).' }
+    nave: { nome: "Tópicos de Nave", credito: 'O. J. Nave, <i>Nave\'s Topical Bible</i>, domínio público. Texto digital: módulo SWORD "Nave", da CrossWire Bible Society (CCEL).',
+      nota: "Índice temático de autor metodista; leia cada passagem no seu contexto.",
+      avisos: {   // pelo título em inglês do assunto; aprovados pelo Pr. Gustavo em 28/12/2026
+        "Will": "O ser humano escolhe de fato, mas, caído, não tem capacidade de se converter por si mesmo (Confissão Batista de 1689, cap. 9).",
+        "Salvation": "Fé e arrependimento são necessários, mas são dons da graça; a justificação não se baseia neles como mérito (Confissão Batista de 1689, caps. 11, 14 e 15).",
+        "Apostasy": "Os verdadeiros crentes podem cair em pecado grave, mas não perdem a salvação final (Confissão Batista de 1689, cap. 17).",
+        "Backsliders": "Os verdadeiros crentes podem cair em pecado grave, mas não perdem a salvação final (Confissão Batista de 1689, cap. 17).",
+        "Regeneration": "O exemplo do rei Saul é discutível: a mudança de coração em 1 Samuel 10.9 não deve ser entendida necessariamente como regeneração."
+      } }
   };
   var LIMITE_TOPICOS = 200;    // assuntos mostrados por vez (o Nave tem mais de 5 mil)
 
   function creditoTopicos(id) {
-    return '<p class="dica">' + TOPICOS[id].credito + "</p>";
+    var t = TOPICOS[id];
+    return (t.nota ? '<p class="dica nota-topicos">' + t.nota + "</p>" : "") + '<p class="dica">' + t.credito + "</p>";
   }
 
   /** Painel com a busca (em português ou inglês) e a lista dos assuntos. */
@@ -1783,9 +1792,11 @@
       }).join("; ");
       return '<li class="item-topico nivel-' + item[0] + '"><span class="txt-topico">' + esc(item[1]) + "</span>" + (refs ? '<span class="refs-topico">' + refs + "</span>" : "") + "</li>";
     }).join("");
+    var aviso = (TOPICOS[estado.topicos.dados.id].avisos || {})[a[1]];
     abrirPainel("topicos", TOPICOS[estado.topicos.dados.id].nome,
       '<p class="nav-easton"><button type="button" class="link" data-topicos-lista>‹ Todos os assuntos</button></p>' +
       '<h3 class="titulo-easton">' + esc(a[0]) + ' <small lang="en">(' + esc(a[1]) + ")</small></h3>" +
+      (aviso ? '<p class="aviso-doutrina"><b>Atenção:</b> ' + esc(aviso) + "</p>" : "") +
       '<ul class="itens-topico">' + itens + "</ul>" + creditoTopicos(estado.topicos.dados.id));
     // Alguns itens citam a passagem dentro do próprio texto ("Ed 7", "At 26:2,3").
     tocarReferencias(el.painelCorpo.querySelectorAll(".txt-topico"), true);
