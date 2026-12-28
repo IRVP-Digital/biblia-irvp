@@ -15,7 +15,7 @@
   var TAMANHO_NOME_CADERNO = window.BibliaArmazenamento.TAMANHO_NOME;   // vale também para o nome das listas
   var LIMITE_LISTA = window.BibliaArmazenamento.LIMITE_LISTA;           // versículos por lista
 
-  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.22.13" };
+  var APP = { nome: "Bíblia IRVP", igreja: "Igreja Reformada Vida e Plenitude", versao: "0.22.14" };
   var PADRAO = {
     versao: "blivre", comparar: "", maisComparar: [], tema: "creme", fonte: 19,
     leituraSimples: false, dicaSimples: false,
@@ -1784,12 +1784,14 @@
   function abrirTopico(indice) {
     var a = estado.topicos.dados.assuntos[indice];
     var itens = a[2].map(function (item) {
-      var refs = item[2].map(function (ref) {
+      var refs = item[2].map(function (ref, i) {
+        // ref[2]: passagem paralela ("Gn 12.3, com At 3.25")
+        var antes = i ? (ref[2] ? " — com " : "; ") : "";
         var r = Easton.alvoDoCodigo(ref[0]), livro = r && Livros.porId(r.livro);
-        if (!livro) return esc(ref[1]);
+        if (!livro) return antes + esc(ref[1]);
         var hash = "#/" + r.livro + "/" + r.cap + (r.alvo.length ? "/" + Refs.alvoParaHash(r.alvo, r.fim) : "");
-        return '<a class="ref" data-topico-ref="' + esc(ref[0]) + '" href="' + esc(hash) + '">' + esc(ref[1]) + "</a>";
-      }).join("; ");
+        return antes + '<a class="ref" data-topico-ref="' + esc(ref[0]) + '" href="' + esc(hash) + '">' + esc(ref[1]) + "</a>";
+      }).join("");
       return '<li class="item-topico nivel-' + item[0] + '"><span class="txt-topico">' + esc(item[1]) + "</span>" + (refs ? '<span class="refs-topico">' + refs + "</span>" : "") + "</li>";
     }).join("");
     var aviso = (TOPICOS[estado.topicos.dados.id].avisos || {})[a[1]];
