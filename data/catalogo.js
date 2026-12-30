@@ -1617,7 +1617,7 @@ Biblia.registrarComentarios([
    ]
   },
   "tamanho_mb": 75,
-  "tamanho_bytes": 78523112
+  "tamanho_bytes": 78523630
  },
  {
   "id": "henry",
