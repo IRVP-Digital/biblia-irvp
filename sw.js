@@ -13,8 +13,8 @@
      guardadas. Atualizada por ferramentas/gerar_easton.py; não edite à mão.
 
    A lista ARQUIVOS é conferida pelos testes (tests/test_app.py). */
-var VERSAO = "biblia-irvp-v0.22.32";
-var VERSAO_DADOS = "biblia-irvp-dados-f6905c94a2";
+var VERSAO = "biblia-irvp-v0.22.33";
+var VERSAO_DADOS = "biblia-irvp-dados-5f0f70c3d6";
 var VERSAO_EASTON = "biblia-irvp-easton-78a3554545";
 var ARQUIVOS = [
   "./",
