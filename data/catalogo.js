@@ -1566,6 +1566,13 @@ Biblia.registrarComentarios([
      "arquivo": "data/com-calvino-NUM-pt.js"
     }
    ],
+   "OBA": [
+    {
+     "de": 1,
+     "ate": 1,
+     "arquivo": "data/com-calvino-OBA-pt.js"
+    }
+   ],
    "PHM": [
     {
      "de": 1,
@@ -1617,7 +1624,7 @@ Biblia.registrarComentarios([
    ]
   },
   "tamanho_mb": 75,
-  "tamanho_bytes": 78383429
+  "tamanho_bytes": 78461019
  },
  {
   "id": "henry",
